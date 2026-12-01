@@ -3,6 +3,17 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.27.0] - 2026-12-01
+### Changed (meeting scheduler)
+- The scheduling pop-up now **requires a verified Microsoft connection before any of its fields
+  can be used**. When you open it, it quietly checks whether you're already signed in; if not, it
+  shows a single large **"Connect & verify access"** button and keeps the rest of the form (and the
+  Create button) hidden until you connect. Clicking it opens Microsoft sign-in, verifies access,
+  then reveals the form and loads your rooms, contacts and free/busy. If you're already connected,
+  it goes straight to the form with no extra click.
+- The per-capability **verify** in the extension's Options page is unchanged — it's still there for
+  first-time setup and for the rooms admin-consent check.
+
 ## [1.26.0] - 2026-11-16
 ### Changed (meeting scheduler)
 - A page-turn meeting can now span **multiple projects**. Previously a multi-WO selection only
