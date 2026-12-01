@@ -39,9 +39,12 @@ LOG_PATH = os.path.join(_BASE, "host.log")
 # does NOT live beside the extension (which the installer copies to
 # %ProgramFiles%\InnerCider or %LOCALAPPDATA%\InnerCider), so search those.
 GITHUB_REPO = "c-brough/innergyMailer"
+# Per-user LOCALAPPDATA first: it's user-writable, so the self-update works
+# without admin. A leftover Program Files copy from an older install is only a
+# fallback (and is read-only for a standard user).
 EXTRA_EXTENSION_DIRS = [
-    os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "InnerCider", "extension"),
     os.path.join(os.environ.get("LOCALAPPDATA", ""), "InnerCider", "extension"),
+    os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "InnerCider", "extension"),
 ]
 
 
@@ -80,9 +83,24 @@ def _extension_target():
 
 
 def _ssl_context():
-    """TLS context with a working CA bundle (prefer certifi), so HTTPS downloads
-    don't fail with CERTIFICATE_VERIFY_FAILED on Pythons lacking a default one."""
+    """TLS context that verifies against a working trust store, so HTTPS
+    downloads don't fail with CERTIFICATE_VERIFY_FAILED.
+
+    Order of preference:
+      1. truststore — delegates to the OS trust store (Windows SChannel), so
+         machine-deployed / corporate roots and TLS-inspection proxies are
+         honored and Windows can supply a missing intermediate ("unable to get
+         local issuer certificate", the common managed-workstation failure).
+      2. certifi — a bundled Mozilla CA bundle, for frozen builds whose default
+         context has no usable CA store.
+      3. the stdlib default context.
+    """
     import ssl
+    try:
+        import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except Exception:
+        pass
     try:
         import certifi
         return ssl.create_default_context(cafile=certifi.where())

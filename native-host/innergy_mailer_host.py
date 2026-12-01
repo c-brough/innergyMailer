@@ -51,11 +51,17 @@ def _extension_target():
 
 
 def _ssl_context():
-    """A TLS context with a working CA bundle. python.org Python on macOS ships
-    no default CA file (ssl.get_default_verify_paths() -> cafile=None), so HTTPS
-    downloads fail with CERTIFICATE_VERIFY_FAILED until certs are installed.
-    Prefer certifi's bundle when available; fall back to the system default."""
+    """A TLS context that verifies against a working trust store, so HTTPS
+    downloads don't fail with CERTIFICATE_VERIFY_FAILED. python.org Python on
+    macOS ships no default CA file, and a corporate TLS-inspection proxy re-signs
+    with a root certifi doesn't carry — so prefer the OS trust store (truststore),
+    then certifi's bundle, then the system default."""
     import ssl
+    try:
+        import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except Exception:
+        pass
     try:
         import certifi
         return ssl.create_default_context(cafile=certifi.where())

@@ -22,16 +22,26 @@ $ExtensionId = "akplcachdkpchhcacbbbnkgbfnfgifbn"
 # Where the extension copy lives. Chrome won't let a script add an extension
 # that isn't from the Web Store, so "Load unpacked" stays a manual click -- but it
 # should point at a folder that outlives this download (a copy loaded straight
-# from Downloads breaks the day that folder is cleaned out). Program Files when
-# elevated so every user on the PC can load it; the per-user folder otherwise.
-# The manifest "key" pins the extension ID, so the folder doesn't affect it.
-function Get-ExtensionDir([bool]$elevated) {
-    $machine = Join-Path $env:ProgramFiles "InnerCider\extension"
-    $user    = Join-Path $env:LOCALAPPDATA "InnerCider\extension"
-    if ($elevated) { return $machine }
-    # The non-elevated -BrowserOnly pass must find the copy the elevated pass made.
-    if ($BrowserOnly -and (Test-Path $machine)) { return $machine }
-    return $user
+# from Downloads breaks the day that folder is cleaned out). Always the per-user
+# %LOCALAPPDATA% folder: it's user-writable, so the one-click self-update works
+# without admin rights (Program Files isn't writable by a standard user, which
+# made the self-update fail). The manifest "key" pins the extension ID, so the
+# folder — and each user keeping their own copy — doesn't affect it.
+function Get-ExtensionDir {
+    return Join-Path $env:LOCALAPPDATA "InnerCider\extension"
+}
+
+# Copy the unpacked extension to $dest, replacing any existing copy. Runs as the
+# signed-in user so $dest lands in THAT user's %LOCALAPPDATA% (writable by them).
+function Copy-Extension([string]$source, [string]$dest) {
+    if (-not (Test-Path (Join-Path $source "manifest.json"))) {
+        Write-Error "Extension folder not found: $source"
+        exit 1
+    }
+    if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+    Copy-Item $source $dest -Recurse
+    Write-Host "Extension: $dest" -ForegroundColor Green
 }
 
 function Find-Browser {
@@ -90,7 +100,13 @@ function Show-ExtensionStep([string]$extDir) {
 }
 
 if ($BrowserOnly) {
-    Show-ExtensionStep (Get-ExtensionDir $false)
+    # This pass runs un-elevated as the signed-in user, so copy the extension into
+    # THEIR %LOCALAPPDATA% (the elevated pass's %LOCALAPPDATA% is the admin's, and
+    # Program Files isn't user-writable — which is what broke the self-update).
+    $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+    $extDir = Get-ExtensionDir
+    Copy-Extension (Join-Path $scriptDir "extension") $extDir
+    Show-ExtensionStep $extDir
     exit 0
 }
 
@@ -168,7 +184,10 @@ Write-Host "Found Python: $pythonExe" -ForegroundColor Green
 
 # --- Install dependencies ---
 Write-Host "Installing Python dependencies..."
-& $pythonExe -m pip install pywin32 msal requests --quiet
+# truststore + certifi give the self-update a working CA trust store so the
+# HTTPS download doesn't fail with CERTIFICATE_VERIFY_FAILED (truststore uses the
+# OS/Windows trust store, which also handles corporate TLS-inspection proxies).
+& $pythonExe -m pip install pywin32 msal requests certifi truststore --quiet
 Write-Host "Dependencies ready." -ForegroundColor Green
 
 # --- Paths ---
@@ -207,7 +226,7 @@ Write-Host "Installing PyInstaller..."
 & $pythonExe -m pip install pyinstaller --quiet
 Write-Host "Compiling native host to .exe..."
 Push-Location $manifestDir
-& $pythonExe -m PyInstaller --onefile --console --clean --name innergy_mailer_host_win --distpath $manifestDir innergy_mailer_host_win.py --log-level WARN
+& $pythonExe -m PyInstaller --onefile --console --clean --name innergy_mailer_host_win --distpath $manifestDir --collect-all truststore --collect-all certifi innergy_mailer_host_win.py --log-level WARN
 Pop-Location
 if (-not (Test-Path $exePath)) {
     Write-Error "Compile failed - $exePath not found."
@@ -277,18 +296,27 @@ if ($registered -eq 0) {
     Write-Warning "No supported browsers detected. Chrome or Edge must be installed."
 }
 
-# --- Copy the extension to its fixed folder ---
+# --- Copy the extension to its (per-user) folder ---
 $extSource = Join-Path $scriptDir "extension"
-$extDir    = Get-ExtensionDir $isAdmin
-if (-not (Test-Path (Join-Path $extSource "manifest.json"))) {
-    Write-Error "Extension folder not found: $extSource"
-    exit 1
+# Remove any read-only Program Files copy from an older install (we're elevated
+# here). Left in place, the host's self-update would keep targeting it and fail
+# for a standard user; the extension now lives in each user's %LOCALAPPDATA%.
+$legacyExt = Join-Path $env:ProgramFiles "InnerCider\extension"
+if (Test-Path $legacyExt) {
+    try { Remove-Item $legacyExt -Recurse -Force -ErrorAction Stop; Write-Host "Removed old Program Files copy: $legacyExt" -ForegroundColor DarkGray }
+    catch { Write-Warning "Couldn't remove old copy at $legacyExt - delete it manually so self-update can work." }
 }
-if (Test-Path $extDir) { Remove-Item $extDir -Recurse -Force }
-New-Item -ItemType Directory -Force -Path (Split-Path $extDir) | Out-Null
-Copy-Item $extSource $extDir -Recurse
 Write-Host ""
-Write-Host "Extension: $extDir" -ForegroundColor Green
+if ($SkipBrowser) {
+    # install.bat's elevated pass: the un-elevated -BrowserOnly pass that follows
+    # copies the extension into the real user's %LOCALAPPDATA%, so don't copy here
+    # (this pass's %LOCALAPPDATA% is the admin's).
+    Write-Host "Extension will be installed for the signed-in user in the next step." -ForegroundColor DarkGray
+} else {
+    # Direct run (no install.bat): copy for the current user now.
+    $extDir = Get-ExtensionDir
+    Copy-Extension $extSource $extDir
+}
 
 # --- Done ---
 Write-Host ""

@@ -105,9 +105,16 @@ def _extension_target():
 
 
 def _ssl_context():
-    """TLS context with a working CA bundle (prefer certifi), so HTTPS downloads
-    don't fail with CERTIFICATE_VERIFY_FAILED on Pythons lacking a default one."""
+    """TLS context that verifies against a working trust store, so HTTPS
+    downloads don't fail with CERTIFICATE_VERIFY_FAILED on Pythons lacking a
+    default CA bundle or behind a corporate TLS-inspection proxy: prefer the OS
+    trust store (truststore), then certifi's bundle, then the system default."""
     import ssl
+    try:
+        import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except Exception:
+        pass
     try:
         import certifi
         return ssl.create_default_context(cafile=certifi.where())
