@@ -180,6 +180,24 @@ export function handleMeetingVerify(msg, sender, sendResponse) {
   });
 }
 
+// Silent connection check for the scheduling modal's auth gate: try a cached/
+// refreshed token (no interactive prompt) and confirm it works with a /me call.
+// Always resolves ok:true with an `authenticated` flag so the modal can decide
+// whether to show its Connect button; `needsClientId` distinguishes "not set up".
+export function handleMeetingStatus(msg, sender, sendResponse) {
+  (async () => {
+    try {
+      const cid = await clientId();
+      if (!cid) { sendResponse({ ok: true, authenticated: false, needsClientId: true, error: "No Azure Client ID is set in Options." }); return; }
+      const token = await getMeetingToken(cid, false); // silent — never prompts
+      const user = await me(token).catch(() => null);
+      sendResponse({ ok: true, authenticated: true, user });
+    } catch (e) {
+      sendResponse({ ok: true, authenticated: false, error: String((e && e.message) || e) });
+    }
+  })();
+}
+
 export function handleMeetingPeopleSearch(msg, sender, sendResponse) {
   run(sendResponse, async (cid) => ({ people: await peopleSearch(await getMeetingToken(cid, false), msg.q) }));
 }

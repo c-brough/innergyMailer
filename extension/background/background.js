@@ -30,6 +30,7 @@ import {
 import { registerLifecycle } from "./features/lifecycle.js";
 import {
   handleMeetingVerify,
+  handleMeetingStatus,
   handleMeetingPeopleSearch,
   handleMeetingGetSchedule,
   handleMeetingListRooms,
@@ -50,6 +51,7 @@ const handlers = {
   OPEN_OPTIONS: handleOpenOptions,
   CLOSE_SELF_TAB: handleCloseSelfTab,
   MEETING_VERIFY: handleMeetingVerify,
+  MEETING_STATUS: handleMeetingStatus,
   MEETING_PEOPLE_SEARCH: handleMeetingPeopleSearch,
   MEETING_GET_SCHEDULE: handleMeetingGetSchedule,
   MEETING_LIST_ROOMS: handleMeetingListRooms,

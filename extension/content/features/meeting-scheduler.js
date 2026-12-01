@@ -158,11 +158,27 @@
 .ic-done{text-align:center;padding:10px}
 .ic-done .j{display:inline-block;margin:8px 6px 0;padding:8px 14px;border-radius:8px;background:#1a56db;color:#fff;text-decoration:none;font-weight:600}
 .ic-done .j.alt{background:#fff;color:#1a56db;border:1px solid #1a56db}
+.ic-auth{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:34px 20px 30px}
+.ic-auth-icon{width:48px;height:48px;border-radius:50%;background:#eef2fd;display:flex;align-items:center;justify-content:center;color:#1a56db}
+.ic-auth-icon svg{width:24px;height:24px;fill:currentColor}
+.ic-auth-msg{font-size:14px;color:#334155;max-width:420px;line-height:1.5}
+.ic-auth-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:260px;
+  background:#1a56db;color:#fff;border:none;border-radius:11px;cursor:pointer;padding:14px 26px;
+  font:700 15px/1 -apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 3px 10px rgba(26,86,219,.3)}
+.ic-auth-btn:hover{background:#174bc0}
+.ic-auth-btn:disabled{opacity:.65;cursor:default;box-shadow:none}
+.ic-auth-spin{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;
+  display:none;animation:icMeetSpin .7s linear infinite}
+.ic-auth.busy .ic-auth-spin{display:inline-block}
+@keyframes icMeetSpin{to{transform:rotate(360deg)}}
+.ic-auth-err{font-size:12.5px;color:#b91c1c;max-width:420px}
+.ic-auth-sub{font-size:12px;color:#94a3b8}
 `;
     (document.head || document.documentElement).appendChild(s);
   }
 
   const CAL_SVG = "<svg viewBox='0 0 24 24'><path d='M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 6v11H5V8h14z'/></svg>";
+  const LOCK_SVG = "<svg viewBox='0 0 24 24'><path d='M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 8V6a3 3 0 0 1 6 0v3H9zm3 4a2 2 0 0 1 1 3.73V20h-2v-3.27A2 2 0 0 1 12 13z'/></svg>";
 
   // ---- triggers --------------------------------------------------------------
   function apply() { applyFab(); applyDetailBtn(); }
@@ -262,6 +278,14 @@
 <div id="ic-meet-card">
   <div class="mh"><h2>Schedule page-turn meeting</h2><button class="mx" title="Close">×</button></div>
   <div class="mb">
+    <div class="ic-auth">
+      <div class="ic-auth-icon">${LOCK_SVG}</div>
+      <div class="ic-auth-msg">Checking your Microsoft connection…</div>
+      <button class="ic-auth-btn" type="button"><span class="ic-auth-spin"></span><span class="ic-auth-label">Connect &amp; verify access</span></button>
+      <div class="ic-auth-err"></div>
+      <div class="ic-auth-sub"></div>
+    </div>
+    <div class="ic-form" style="display:none">
     <div class="ctx"></div>
     <label class="fl">Subject</label>
     <input type="text" class="subj" />
@@ -282,8 +306,9 @@
     <div class="ic-sa-legend"></div>
     <label class="fl">Invite body</label>
     <textarea class="body" rows="4"></textarea>
+    </div>
   </div>
-  <div class="mf"><span class="msg"></span><button class="cancel">Cancel</button><button class="go">Create meeting</button></div>
+  <div class="mf"><span class="msg"></span><button class="cancel">Cancel</button><button class="go" disabled>Create meeting</button></div>
 </div>`;
     document.body.appendChild(overlay);
 
@@ -296,7 +321,11 @@
         chips: q(".ic-chips.att"), attInput: q(".ic-chips.att input"), ac: q(".ic-ac"),
         room: q(".room"), sa: q(".ic-sa"), legend: q(".ic-sa-legend"), body: q(".body"),
         msg: q(".mf .msg"), go: q(".mf .go"), ctx: q(".ctx"),
+        form: q(".ic-form"), auth: q(".ic-auth"), authMsg: q(".ic-auth-msg"),
+        authBtn: q(".ic-auth-btn"), authLabel: q(".ic-auth-label"),
+        authErr: q(".ic-auth-err"), authSub: q(".ic-auth-sub"),
       },
+      ready: false,
     };
     const E = M.el;
     // Context: one WO link, or a project-grouped list for multiple.
@@ -357,18 +386,85 @@
     E.go.addEventListener("click", createMeeting);
     [E.date, E.time, E.dur].forEach((x) => x.addEventListener("change", () => refreshAssistant()));
     E.room.addEventListener("change", () => refreshAssistant());
+    E.authBtn.addEventListener("click", connect);
     wireAttendees();
     buildLegend();
 
-    // Default attendees from Options — add immediately as emails, then resolve
-    // each to its 365-contact display name.
+    // The whole form is gated behind a Microsoft connection: probe silently first,
+    // and only reveal the form (and load rooms/people/free-busy) once authenticated.
+    setAuthState("checking");
+    checkConnection();
+  }
+
+  // ---- auth gate -------------------------------------------------------------
+  // States: "checking" (silent probe, nothing clickable) · "needauth" (the big
+  // Connect button is the only control) · "connecting" (interactive sign-in in
+  // flight) · "ready" (gate hidden, form live). The form and the footer's Create
+  // button stay disabled until "ready".
+  function setAuthState(state, detail) {
+    if (!M) return;
+    M.authState = state;
+    const E = M.el;
+    const ready = state === "ready";
+    E.form.style.display = ready ? "" : "none";
+    E.auth.style.display = ready ? "none" : "";
+    E.go.disabled = !ready;
+    E.auth.classList.toggle("busy", state === "checking" || state === "connecting");
+    E.authBtn.style.display = (state === "needauth" || state === "connecting") ? "" : "none";
+    E.authBtn.disabled = state !== "needauth";
+    E.authErr.textContent = (state === "needauth" && detail && detail.error) ? detail.error : "";
+    E.authSub.textContent = "";
+    if (state === "checking") { E.authMsg.textContent = "Checking your Microsoft connection…"; }
+    else if (state === "connecting") { E.authLabel.textContent = "Connecting…"; E.authMsg.textContent = "Opening Microsoft sign-in…"; }
+    else if (state === "needauth") {
+      E.authLabel.textContent = "Connect & verify access";
+      E.authMsg.textContent = "Connect your Microsoft account to schedule this meeting.";
+      if (detail && detail.needsClientId) E.authSub.textContent = "Tip: set your Azure Client ID in the extension's Options first.";
+    }
+  }
+
+  // Silent check on open — if a cached/refreshable token still works, skip straight
+  // to the form; otherwise show the Connect button.
+  async function checkConnection() {
+    const r = await send("MEETING_STATUS");
+    if (!M || M.authState === "ready") return;
+    if (r && r.ok && r.authenticated) onAuthenticated(r.user);
+    else setAuthState("needauth", r || {});
+  }
+
+  // Big-button handler: interactive sign-in + capability probe (MEETING_VERIFY).
+  async function connect() {
+    if (!M) return;
+    setAuthState("connecting");
+    const r = await send("MEETING_VERIFY");
+    if (!M) return;
+    if (!r || !r.ok) { setAuthState("needauth", { error: (r && r.error) || "Sign-in failed. Please try again." }); return; }
+    onAuthenticated(r.result && r.result.user, r.result);
+  }
+
+  // Reveal the form and kick off the data-loading init (rooms, free/busy, default
+  // attendees). Runs once, whether auth came from the silent probe or Connect.
+  function onAuthenticated(user, verifyResult) {
+    if (!M || M.ready) return;
+    M.ready = true;
+    M.user = user || null;
+    setAuthState("ready");
+    // If the sign-in probe flagged rooms as unavailable (admin consent), note it
+    // once the room list comes back empty — handled in loadRooms via M.roomsHint.
+    if (verifyResult && verifyResult.rooms && !verifyResult.rooms.ok) M.roomsHint = "Rooms need an M365 admin to consent (Place.Read.All).";
+    loadDefaultAttendees();
+    loadRooms();
+    refreshAssistant();
+  }
+
+  // Default attendees from Options — add as emails, then resolve each to its
+  // 365-contact display name.
+  async function loadDefaultAttendees() {
     const d = await new Promise((r) => chrome.storage.local.get("meetingDefaultAttendees", r));
+    if (!M || !M.ready) return;
     const defs = (d.meetingDefaultAttendees || []).filter(Boolean);
     for (const em of defs) addChip(em, em);
     resolveChipNames(defs);
-
-    loadRooms();
-    refreshAssistant();
   }
 
   // ---- attendees + autocomplete ----------------------------------------------
@@ -475,7 +571,8 @@
       o.textContent = rm.name + (rm.capacity ? ` (${rm.capacity})` : "") + (rm.floor ? " · " + rm.floor : "");
       sel.appendChild(o);
     }
-    if (!r || !r.ok) { none.textContent = "(rooms unavailable — see Options)"; }
+    if (!r || !r.ok) { none.textContent = M.roomsHint || "(rooms unavailable — see Options)"; }
+    else if (!M.rooms.length && M.roomsHint) { none.textContent = M.roomsHint; }
   }
   function roomEmail() { return M.el.room.value || ""; }
   function roomName() { const o = M.el.room.selectedOptions[0]; return o ? o.textContent : ""; }
@@ -492,7 +589,7 @@
   function slotLabel(i) { const mins = DAY_START * 60 + i * SLOT_MIN; const h = Math.floor(mins / 60), m = mins % 60; const ap = h < 12 ? "a" : "p"; const hh = ((h + 11) % 12) + 1; return m === 0 ? `${hh}${ap}` : ""; }
 
   async function refreshAssistant() {
-    if (!M) return;
+    if (!M || !M.ready) return;
     const emails = M.att.slice();
     const rm = roomEmail(); if (rm) emails.push(rm);
     const date = M.el.date.value;
