@@ -28,6 +28,7 @@ import {
   handleCloseSelfTab,
 } from "./features/open-path.js";
 import { registerLifecycle } from "./features/lifecycle.js";
+import { CPW_VERSION_MESSAGE, handleCpwUtilityVersion } from "./features/cpw-utility.js";
 import {
   handleMeetingVerify,
   handleMeetingStatus,
@@ -64,6 +65,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === "EXPORT_AND_MAIL") setDebugTab(sender.tab ? sender.tab.id : null);
   handler(msg, sender, sendResponse);
   return true; // every current handler responds asynchronously
+});
+
+// Messages from web pages (only those manifest.json's externally_connectable
+// lists): CPW Utility asking which version this is.
+chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== CPW_VERSION_MESSAGE) return false;
+  handleCpwUtilityVersion(msg, sender, sendResponse);
+  return true; // answers after reading chrome.storage
 });
 
 chrome.downloads.onChanged.addListener((delta) => {

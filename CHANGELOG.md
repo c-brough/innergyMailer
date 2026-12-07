@@ -3,6 +3,15 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.28.0] - 2026-12-07
+### Added (CPW Utility)
+- **CPW Utility can see which version you have.** When you open CPW Utility
+  (https://cpw-utility.vercel.app) in Chrome, it asks InnerCider its version, update branch and
+  whether "update when Chrome starts" is on, and saves them under your Microsoft sign-in, so the
+  admins can see who needs to update (CPW Utility → Admin Tools → InnerCider). Only CPW Utility's
+  pages can ask, and nothing else is shared: no Innergy data, no Microsoft sign-in, nothing about
+  the pages you have open.
+
 ## [1.27.0] - 2026-12-01
 ### Changed (meeting scheduler)
 - The scheduling pop-up now **requires a verified Microsoft connection before any of its fields
