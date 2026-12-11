@@ -917,8 +917,16 @@ notifTypeBoxes.forEach((cb) => cb.addEventListener("change", saveNotifTypes));
         return;
       }
       if (resp.ok) {
-        updateStatus.textContent = `Updated to v${resp.version || latestVersion}. Reloading…`;
-        setTimeout(() => chrome.runtime.reload(), 900);
+        const target = resp.version || latestVersion;
+        updateStatus.textContent = `Updated to v${target}. Reloading…`;
+        // Remember what we expect to be running after the reload, so the reopened
+        // Options page can tell if the browser reloaded a different folder than the
+        // one the host wrote to (the version would then be unchanged). Also leave
+        // the reopen flag: reload() fires no onInstalled when the version is stuck.
+        chrome.storage.local.set({
+          pendingUpdate: { version: target, from: installed, paths: resp.paths || [], at: Date.now() },
+          optionsReopenPending: Date.now(),
+        }, () => setTimeout(() => chrome.runtime.reload(), 900));
       } else {
         ubUpdate.disabled = false;
         updateStatus.textContent = "Update failed: " + (resp.error || "unknown error");
@@ -936,8 +944,28 @@ notifTypeBoxes.forEach((cb) => cb.addEventListener("change", saveNotifTypes));
     check(false);
   });
 
-  chrome.storage.local.get("updateBranch", async (data) => {
+  // After a one-click update + reload: confirm the browser is really running the
+  // new version. If not, the host wrote the files somewhere the browser doesn't
+  // load InnerCider from, and reloading again won't help, so say how to fix it.
+  function verifyPendingUpdate(p) {
+    chrome.storage.local.remove("pendingUpdate");
+    if (!p || !p.version || Date.now() - (p.at || 0) > 10 * 60 * 1000) return;
+    if (semverGt(p.version, installed)) {
+      const where = (p.paths && p.paths.length) ? ` It was saved to ${p.paths.join(", ")}.` : "";
+      updateStatus.textContent =
+        `v${p.version} was downloaded, but the browser is still running v${installed}.${where} ` +
+        `Open chrome://extensions, check InnerCider's "Loaded from" folder, and if it's a ` +
+        `different folder, remove InnerCider and use "Load unpacked" on the folder above ` +
+        `(or re-run the installer).`;
+      updateStatus.style.color = "#a33";
+    } else {
+      updatesStatus.textContent = `Updated to v${installed}.`;
+    }
+  }
+
+  chrome.storage.local.get(["updateBranch", "pendingUpdate"], async (data) => {
     currentBranch = data.updateBranch || DEFAULT_BRANCH;
+    verifyPendingUpdate(data.pendingUpdate);
     await populateBranches();
     check(true);
   });

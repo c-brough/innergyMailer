@@ -3,6 +3,18 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.28.2] - 2026-12-11
+### Fixed (updates)
+- **"Update now" could look like it worked but leave you on the old version.** The update was
+  saved to InnerCider's install folder, but if your browser loads InnerCider from a different
+  folder (an older Program Files copy, or a Downloads folder you used with "Load unpacked"), the
+  reload picked up the old files again. The updater now writes to the folder your browser
+  actually loads InnerCider from.
+- If an update still doesn't take, the Options page now says so, shows where the files were
+  saved, and explains how to point the browser at that folder, instead of offering the same
+  update again.
+- The updater fix is in the helper app, so **re-run the installer once** to get it.
+
 ## [1.28.1] - 2026-12-11
 ### Added (notifications sidebar)
 - A **"View all"** button at the top of the notifications sidebar, next to **Mark all read**.
