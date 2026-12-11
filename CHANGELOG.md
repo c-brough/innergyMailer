@@ -3,6 +3,12 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.28.1] - 2026-12-11
+### Added (notifications sidebar)
+- A **"View all"** button at the top of the notifications sidebar, next to **Mark all read**.
+  It closes the sidebar and opens Innergy's full notifications page
+  (`#/account/notifications/list`).
+
 ## [1.28.0] - 2026-12-07
 ### Added (CPW Utility)
 - **CPW Utility can see which version you have.** When you open CPW Utility
