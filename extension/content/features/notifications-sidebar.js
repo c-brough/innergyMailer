@@ -11,6 +11,7 @@
  *     links the project/work-order "context".
  *   • For note-reply/mention notifications, a "Preview" shows the note's text
  *     inline (fetched from the notes query).
+ *   • "View all" opens Innergy's full notifications page (#/account/notifications/list).
  *   • Mark one read / mark all read — real writes to Innergy
  *     (NotificationItemToggleReadCommand / NotificationItemsMarkAsReadCommand).
  *
@@ -23,6 +24,7 @@
   const IC = window.InnerCider;
   const ORIGIN = "https://app.innergy.com";
   const PAGE = 30;
+  const ALL_NOTIFS_URL = "/#/account/notifications/list"; // Innergy's own full notifications page
   const TYPES = ["mentioned", "replies", "assigned", "reports", "other"];
   const TYPE_LABEL = { mentioned: "Mentioned", replies: "Replies", assigned: "Assigned", reports: "Reports", other: "Other" };
   // Innergy task/quest status id → label + pill color.
@@ -232,6 +234,7 @@
     panel.id = "ic-notif-panel";
     panel.innerHTML = `
 <div class="icn-head"><b>Notifications</b>
+  <button class="icn-ibtn" data-a="viewall" title="Open Innergy's full notifications page">View all</button>
   <button class="icn-ibtn" data-a="markall">Mark all read</button>
   <button class="icn-ibtn" data-a="refresh" title="Refresh">↻</button>
   <button class="icn-ibtn" data-a="close" title="Close">✕</button>
@@ -270,6 +273,7 @@
       if (a === "close") togglePanel(false);
       else if (a === "refresh") load(true);
       else if (a === "markall") markAll();
+      else if (a === "viewall") { togglePanel(false); go(ALL_NOTIFS_URL, false); }
     });
     panel.querySelector('[data-a="filter"]').addEventListener("click", () => el.filterPop.classList.toggle("show"));
     el.seg.addEventListener("click", (e) => { const s = e.target.getAttribute("data-s"); if (s) { state.status = s; paintSeg(); load(true); } });
