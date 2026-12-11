@@ -51,7 +51,13 @@ function autoUpdateOnStartup() {
         // Only reload when the download actually changed the version, so we don't
         // reload on every launch. onInstalled(update) then reopens Options.
         if (r && r.ok && r.version && r.version !== current) {
-          try { chrome.runtime.reload(); } catch (e) { /* ignore */ }
+          // Leave the same breadcrumb as the Options "Update now" button so a
+          // reload that doesn't pick up the new files (browser loading InnerCider
+          // from another folder) gets reported on Options instead of looping.
+          chrome.storage.local.set(
+            { pendingUpdate: { version: r.version, from: current, paths: r.paths || [], at: Date.now() } },
+            () => { try { chrome.runtime.reload(); } catch (e) { /* ignore */ } }
+          );
         }
       })
       .catch(() => {});

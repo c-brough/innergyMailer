@@ -122,15 +122,119 @@ def _ssl_context():
         return ssl.create_default_context()
 
 
+# Chrome/Edge record where an unpacked extension was loaded from in each
+# profile's (Secure) Preferences. The update must land THERE: if it goes to some
+# other copy (e.g. the installer's folder while Chrome still loads an older copy
+# from Program Files or Downloads), chrome.runtime.reload() just reloads the old
+# files and the version never changes.
+DEFAULT_EXTENSION_ID = "akplcachdkpchhcacbbbnkgbfnfgifbn"
+
+
+def _caller_extension_id():
+    # Chrome passes the calling origin ("chrome-extension://<id>/") as an argv.
+    for arg in sys.argv[1:]:
+        m = re.match(r"^chrome-extension://([a-p]{32})/?$", arg or "")
+        if m:
+            return m.group(1)
+    return DEFAULT_EXTENSION_ID
+
+
+def _browser_user_data_dirs():
+    home = os.path.expanduser("~")
+    if sys.platform.startswith("win"):
+        local = os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local")
+        rels = [
+            ("Google", "Chrome"), ("Google", "Chrome Beta"), ("Google", "Chrome Dev"),
+            ("Google", "Chrome SxS"), ("Microsoft", "Edge"), ("Microsoft", "Edge Beta"),
+            ("Microsoft", "Edge Dev"), ("BraveSoftware", "Brave-Browser"), ("Chromium",),
+        ]
+        return [os.path.join(local, *(r + ("User Data",))) for r in rels]
+    if sys.platform == "darwin":
+        base = os.path.join(home, "Library", "Application Support")
+        rels = [
+            ("Google", "Chrome"), ("Google", "Chrome Beta"), ("Google", "Chrome Dev"),
+            ("Google", "Chrome Canary"), ("Microsoft Edge",), ("Microsoft Edge Beta",),
+            ("BraveSoftware", "Brave-Browser"), ("Chromium",),
+        ]
+        return [os.path.join(base, *r) for r in rels]
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    rels = [
+        ("google-chrome",), ("google-chrome-beta",), ("google-chrome-unstable",),
+        ("chromium",), ("microsoft-edge",), ("microsoft-edge-beta",),
+        ("BraveSoftware", "Brave-Browser"),
+    ]
+    return [os.path.join(base, *r) for r in rels]
+
+
+def _loaded_extension_dirs(ext_id):
+    """Folders the browser(s) actually load this unpacked extension from."""
+    found, seen = [], set()
+    for root in _browser_user_data_dirs():
+        try:
+            profiles = os.listdir(root)
+        except OSError:
+            continue
+        for profile in profiles:
+            for fname in ("Secure Preferences", "Preferences"):
+                pref = os.path.join(root, profile, fname)
+                if not os.path.isfile(pref):
+                    continue
+                try:
+                    with open(pref, "r", encoding="utf-8") as fh:
+                        data = json.load(fh)
+                except Exception:
+                    continue
+                s = ((data.get("extensions") or {}).get("settings") or {}).get(ext_id)
+                if not isinstance(s, dict):
+                    continue
+                path = s.get("path")
+                # location 4 = unpacked ("Load unpacked"); packed installs keep a
+                # relative path inside the profile and aren't ours to rewrite.
+                if not path or s.get("location") not in (4, None) or not os.path.isabs(path):
+                    continue
+                if not os.path.isfile(os.path.join(path, "manifest.json")):
+                    continue
+                key = os.path.normcase(os.path.abspath(path))
+                if key not in seen:
+                    seen.add(key)
+                    found.append(path)
+    return found
+
+
+def _replace_dir(src, target):
+    """Copy src over target, keeping the old copy until the swap succeeds."""
+    parent = os.path.dirname(target) or "."
+    os.makedirs(parent, exist_ok=True)
+    staged = target + ".new"
+    backup = target + ".bak"
+    for p in (staged, backup):
+        if os.path.isdir(p):
+            shutil.rmtree(p, ignore_errors=True)
+    shutil.copytree(src, staged)
+    try:
+        if os.path.isdir(target):
+            os.rename(target, backup)
+        try:
+            os.rename(staged, target)
+        except Exception:
+            if os.path.isdir(backup) and not os.path.isdir(target):
+                os.rename(backup, target)  # roll back
+            raise
+    finally:
+        shutil.rmtree(staged, ignore_errors=True)
+    shutil.rmtree(backup, ignore_errors=True)
+
+
 def update_extension(branch):
-    """Download extension/ for `branch` and replace the installed folder. Returns
-    the new version string."""
+    """Download extension/ for `branch` from GitHub and replace every folder the
+    browser loads InnerCider from (falling back to the installer's copy when no
+    browser profile lists one). Returns {version, paths, failed}."""
     branch = (branch or "main").strip()
     if not re.match(r"^[A-Za-z0-9._/\-]+$", branch):
         raise ValueError("invalid branch name")
-    target = _extension_target()
+    targets = _loaded_extension_dirs(_caller_extension_id()) or [_extension_target()]
     url = "https://codeload.github.com/%s/zip/refs/heads/%s" % (GITHUB_REPO, branch)
-    log("update: downloading %s -> %s" % (url, target))
+    log("update: downloading %s -> %s" % (url, "; ".join(targets)))
     req = urllib.request.Request(url, headers={"User-Agent": "InnerCider-Updater"})
     with urllib.request.urlopen(req, timeout=60, context=_ssl_context()) as resp:
         blob = resp.read()
@@ -146,22 +250,23 @@ def update_extension(branch):
             raise RuntimeError("no extension/ folder in the download")
         with open(os.path.join(src_ext, "manifest.json"), "r", encoding="utf-8") as fh:
             new_version = json.load(fh).get("version")
-        parent = os.path.dirname(target) or "."
-        os.makedirs(parent, exist_ok=True)
-        backup = target + ".bak"
-        if os.path.isdir(backup):
-            shutil.rmtree(backup, ignore_errors=True)
-        if os.path.isdir(target):
-            os.rename(target, backup)
-        try:
-            shutil.move(src_ext, target)
-        except Exception:
-            if os.path.isdir(backup) and not os.path.isdir(target):
-                os.rename(backup, target)
-            raise
-        shutil.rmtree(backup, ignore_errors=True)
-        log("update: now at v%s" % new_version)
-        return new_version
+        updated, failed = [], []
+        for target in targets:
+            try:
+                _replace_dir(src_ext, target)
+                updated.append(target)
+            except Exception as exc:
+                log("update: couldn't write %s: %s" % (target, exc))
+                failed.append({"path": target, "error": str(exc)})
+        if not updated:
+            f = failed[0]
+            raise RuntimeError(
+                "Your browser loads InnerCider from %s, which couldn't be updated (%s). "
+                "In chrome://extensions remove InnerCider and use Load unpacked on a "
+                "folder you can write to, or re-run the installer." % (f["path"], f["error"])
+            )
+        log("update: now at v%s in %s" % (new_version, "; ".join(updated)))
+        return {"version": new_version, "paths": updated, "failed": failed}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -542,8 +647,9 @@ def main():
             return
         if action == "update":
             try:
-                version = update_extension(msg.get("branch"))
-                send_message({"ok": True, "version": version})
+                result = update_extension(msg.get("branch"))
+                send_message({"ok": True, "version": result["version"],
+                              "paths": result["paths"], "failed": result["failed"]})
             except Exception as exc:
                 log("ERROR update: " + traceback.format_exc())
                 send_message({"ok": False, "error": str(exc)})
