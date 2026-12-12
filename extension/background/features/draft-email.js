@@ -30,6 +30,10 @@ import { sendPoEmail } from "./graph-send.js";
 
 const ARM_TIMEOUT_MS = 120_000; // ignore stale arms older than this
 
+// Mail app used when nothing is saved: Outlook on the web (compose & send here),
+// valid on every OS. Keep in sync with options.js DEFAULT_APP.
+const DEFAULT_MAIL_APP = "outlook_web_modal";
+
 // Resolve the configured mail app, treating a value from another OS as unset.
 // `outlook_web_modal` (the in-page compose + Graph send) is valid on every OS.
 async function resolveMailApp() {
@@ -38,7 +42,7 @@ async function resolveMailApp() {
   const isWindows = ua.includes("Windows");
   const isLinux = !isWindows && /Linux|X11/.test(ua) && !/Android|CrOS/.test(ua);
   const os = isWindows ? "win" : isLinux ? "linux" : "mac";
-  const defaultApp = { win: "outlook_classic", linux: "outlook_web", mac: "mail" }[os];
+  const defaultApp = DEFAULT_MAIL_APP;
   const OS_APPS = {
     win: ["outlook_classic", "outlook_new", "outlook_web_modal"],
     linux: ["outlook_web", "linux_mail", "outlook_web_modal"],

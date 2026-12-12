@@ -61,7 +61,6 @@
       details.cat.cat--disabled { opacity: .5; background: #f6f6f6; }
       details.cat.cat--disabled > summary { cursor: not-allowed; }
       details.cat.cat--disabled > summary .cat-dot { background: #cfd5db; box-shadow: none; }
-      #mail-disabled-note { display: none; color: #8a6d3b; font-size: 12.5px; margin: 2px 0 4px; }
 
       /* Expand/collapse all */
       .cat-tools { display: flex; gap: 14px; margin: 0 2px 10px; }
@@ -268,8 +267,8 @@
     <details class="cat" data-cat="mail">
       <summary>Mail app</summary>
       <div class="cat-body">
-        <p id="mail-disabled-note">Enable <strong>PO email</strong> above to choose where the draft opens.</p>
-        <p class="fs-note">Which app should open the drafted PO email:</p>
+        <p class="fs-note">Which app InnerCider uses for the emails it drafts (PO email and
+          other compose features). Defaults to <strong>Outlook on the web</strong>.</p>
 
         <fieldset id="fs-mac">
           <legend>macOS</legend>
