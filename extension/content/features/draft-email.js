@@ -68,10 +68,13 @@
   // ---- Mail-app setting (cached) --------------------------------------------------
   // Only the "outlook_web_modal" value changes behavior here: it pops a compose
   // modal and sends via Graph. Every other value keeps the hand-off-to-host flow.
-  let mailApp = "";
-  chrome.storage.local.get("mailApp", (data) => { mailApp = data.mailApp || ""; });
+  // Unset defaults to Outlook on the web (compose & send here); keep in sync with
+  // options.js DEFAULT_APP.
+  const DEFAULT_MAIL_APP = "outlook_web_modal";
+  let mailApp = DEFAULT_MAIL_APP;
+  chrome.storage.local.get("mailApp", (data) => { mailApp = data.mailApp || DEFAULT_MAIL_APP; });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.mailApp) mailApp = changes.mailApp.newValue || "";
+    if (area === "local" && changes.mailApp) mailApp = changes.mailApp.newValue || DEFAULT_MAIL_APP;
   });
 
   // ---- Email header / footer / signature (cached) ---------------------------------

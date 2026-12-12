@@ -3,6 +3,14 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.28.2] - 2026-12-12
+### Changed (Mail app)
+- **Mail app works on its own.** It's no longer grayed out or moved to the bottom of
+  Options when PO email is off, and it now sits near the top, right under Updates.
+- **Defaults to Outlook on the web** ("compose & send here") on every OS when you
+  haven't picked one. A choice you already saved is kept. Outlook on the web needs
+  the one-time Azure Client ID setup shown under Mail app.
+
 ## [1.28.1] - 2026-12-11
 ### Added (notifications sidebar)
 - A **"View all"** button at the top of the notifications sidebar, next to **Mark all read**.

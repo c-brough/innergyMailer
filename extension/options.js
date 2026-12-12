@@ -48,8 +48,10 @@ function updateGraphVisibility(value) {
   }
 }
 
-// Sensible per-OS default if nothing is saved.
-const DEFAULT_APP = { win: "outlook_classic", linux: "outlook_web", mac: "mail" }[currentOs];
+// Default when nothing is saved: Outlook on the web (compose & send here). It's
+// the one option that works on every OS. Keep in sync with DEFAULT_MAIL_APP in
+// background/features/draft-email.js and content/features/draft-email.js.
+const DEFAULT_APP = "outlook_web_modal";
 
 // Load saved settings.
 chrome.storage.local.get(["mailApp", "azureClientId", "graphAuthed", "bomBaseUrl"], (data) => {
@@ -959,26 +961,10 @@ notifTypeBoxes.forEach((cb) => cb.addEventListener("change", saveNotifTypes));
     }
   });
 
-  // The Mail app is only meaningful once a compose email feature is on, so move
-  // it to the end of the feature list and gray it out until PO email is enabled.
-  const mailCat = document.querySelector('details.cat[data-cat="mail"]');
-  const ttCat = document.querySelector('details.cat[data-cat="time-tracking"]');
-  const mailNote = document.getElementById("mail-disabled-note");
-  if (mailCat && ttCat) ttCat.after(mailCat);
-  // Block expanding Mail app while it's disabled.
-  if (mailCat) {
-    const sum = mailCat.querySelector("summary");
-    if (sum) sum.addEventListener("click", (e) => { if (mailCat.classList.contains("cat--disabled")) e.preventDefault(); });
-  }
-
-  // A "compose email" feature is enabled (today: PO email) — the only thing that
-  // makes the mail-app choice relevant.
-  const composeOn = (data) => data.poEmailEnabled === true;
-
   // Is this category configured / in use? Keyed by data-cat.
   function isOn(cat, data) {
     switch (cat.dataset.cat) {
-      case "mail": return composeOn(data) && !!data.mailApp;
+      case "mail": return true; // always set: a default applies when nothing is saved
       case "po-email": return data.poEmailEnabled === true;
       case "bom": return !!(data.bomBaseUrl && data.bomBaseUrl.trim());
       case "time-tracking": return data.timeTrackingEnabled === true;
@@ -994,13 +980,6 @@ notifTypeBoxes.forEach((cb) => cb.addEventListener("change", saveNotifTypes));
   function refresh() {
     chrome.storage.local.get(["mailApp", "poEmailEnabled", "bomBaseUrl", "timeTrackingEnabled", "notesEnhancementsEnabled", "noteDraftsEnabled", "changeOrderWizardEnabled", "filePathLinksEnabled", "meetingSchedulerEnabled", "notifSidebarEnabled"], (data) => {
       cats.forEach((c) => c.classList.toggle("cat--on", isOn(c, data)));
-      // Mail app gating.
-      if (mailCat) {
-        const enabled = composeOn(data);
-        mailCat.classList.toggle("cat--disabled", !enabled);
-        if (!enabled) mailCat.open = false;
-        if (mailNote) mailNote.style.display = enabled ? "none" : "block";
-      }
     });
   }
   refresh();
