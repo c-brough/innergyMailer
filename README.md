@@ -254,7 +254,8 @@ sudo apt install python3-venv     # if not already present
 ```
 
 This copies the host to `~/.local/share/InnerCider/`, builds a venv there with
-`msal` + `requests`, and writes the native-messaging manifest to
+`msal` + `requests` (offering to `apt install python3-venv` if it's missing, and
+warning loudly at the end if the packages still aren't importable), and writes the native-messaging manifest to
 `~/.config/chromium/NativeMessagingHosts/` (plus Chrome/Edge/Brave/Vivaldi if
 those profiles exist). The venv is required because Debian Bookworm and newer
 mark the system Python as externally-managed (PEP 668), so `pip install --user`
@@ -377,9 +378,16 @@ InnerCider card at `chrome://extensions` (or quit and reopen the browser).
   won't start a device-code flow mid-draft (there's nowhere on the Innergy page to
   show the code). Open the extension's Options page and click **Sign in** once,
   then retry the draft.
-- **Linux: "The Python package 'msal' is not installed"** — the venv step was
-  skipped or had no network. Re-run `./install_linux.sh` (installing
-  `python3-venv` first if it warned about that).
+- **Linux: "The Python package 'msal' is not installed"** (older hosts) or
+  **"couldn't install the Microsoft sign-in library"** — the installer's venv step
+  was skipped (no `python3-venv`), had no network, or a dependency wouldn't build.
+  Current hosts try to install `msal` + `requests` themselves on the first
+  **Sign in** (into `~/.local/share/InnerCider/venv`, or `pylib/` beside it via
+  the system `pip`). If that also fails, run
+  `sudo apt install python3-venv python3-pip` and re-run `./install_linux.sh`;
+  `host.log` in the same folder says which step failed. The in-app updater does
+  not replace the host, so an install from before this fix needs one installer
+  re-run to pick it up.
 - **macOS: "Native host has exited" / nothing opens, PDF just downloads** — the
   host is being blocked by macOS privacy (TCC) protection. Two things to check:
   1. The host must be installed under `~/Library/Application Support/InnerCider/`,

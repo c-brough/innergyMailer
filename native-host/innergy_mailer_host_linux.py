@@ -177,28 +177,164 @@ def _write_private(path, text):
         fh.write(text)
 
 
-def _import_msal():
+# --- Graph dependencies (msal + requests) ------------------------------------
+# install_linux.sh builds a venv for these, but that step can be skipped
+# (python3-venv missing, no network, a wheel that won't build on 32-bit ARM),
+# leaving the wrapper pointed at the system python. Rather than fail sign-in
+# with "re-run the installer", find packages that are already on disk, and
+# failing that install them ourselves into this install folder.
+VENV_DIR = os.path.join(BASE_DIR, "venv")
+PYLIB_DIR = os.path.join(BASE_DIR, "pylib")
+GRAPH_PACKAGES = ["msal", "requests"]
+_PY_TAG = "python%d.%d" % sys.version_info[:2]
+
+
+def _graph_deps_importable():
     try:
         import msal  # noqa: F401
-        return msal
+        import requests  # noqa: F401
+        return True
     except ImportError:
-        raise RuntimeError(
-            "The Python package 'msal' is not installed for the interpreter "
-            "running this host. Re-run install_linux.sh, which creates a venv "
-            "with msal + requests."
+        return False
+
+
+def _add_local_sitepackages():
+    """Put this install's own package folders on sys.path. Only folders built
+    for this exact Python version are used, so compiled wheels (cryptography)
+    can't load against the wrong interpreter."""
+    import glob
+    import importlib
+
+    dirs = [PYLIB_DIR]
+    dirs += glob.glob(os.path.join(VENV_DIR, "lib*", _PY_TAG, "site-packages"))
+    added = False
+    for d in dirs:
+        if os.path.isdir(d) and d not in sys.path:
+            sys.path.insert(0, d)
+            added = True
+    if added:
+        importlib.invalidate_caches()
+
+
+def _run(cmd, timeout=600):
+    log("deps: running %s" % " ".join(cmd))
+    proc = subprocess.run(
+        cmd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        timeout=timeout,
+    )
+    out = proc.stdout.decode("utf-8", "replace")
+    if proc.returncode != 0:
+        log("deps: exit %d\n%s" % (proc.returncode, out[-3000:]))
+    return proc.returncode == 0, out
+
+
+def _venv_python():
+    for name in ("python3", "python"):
+        p = os.path.join(VENV_DIR, "bin", name)
+        if os.path.isfile(p) and os.access(p, os.X_OK):
+            return p
+    return None
+
+
+def _same_python(py):
+    """True if `py` is the same major.minor as the interpreter running us, so
+    whatever it installs is importable here."""
+    try:
+        ok, out = _run([py, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"], timeout=30)
+    except Exception:
+        return False
+    return ok and out.strip() == "%d.%d" % sys.version_info[:2]
+
+
+def _self_install_graph_deps():
+    """Best effort: get msal + requests into this install folder. Returns a
+    short reason string if every route failed, else None."""
+    reasons = []
+
+    # 1. The installer's venv exists (pip may just have failed last time).
+    #    Otherwise build one now. --system-site-packages lets a distro-packaged
+    #    cryptography satisfy msal's dependency on boards with no wheel for it.
+    py = _venv_python()
+    if py is None:
+        try:
+            ok, out = _run([sys.executable, "-m", "venv", "--system-site-packages", VENV_DIR], timeout=180)
+        except Exception as exc:
+            ok, out = False, str(exc)
+        if ok:
+            py = _venv_python()
+        else:
+            shutil.rmtree(VENV_DIR, ignore_errors=True)
+            if "ensurepip" in out or "python3-venv" in out or "No module named venv" in out:
+                reasons.append("python3-venv is not installed")
+            else:
+                reasons.append("could not create a venv")
+
+    if py is not None:
+        if not _same_python(py):
+            reasons.append("the venv was built for a different Python version")
+        else:
+            try:
+                ok, out = _run([py, "-m", "pip", "install", "--disable-pip-version-check", "--quiet"] + GRAPH_PACKAGES)
+            except Exception as exc:
+                ok, out = False, str(exc)
+            if ok:
+                return None
+            reasons.append("pip in the venv failed")
+
+    # 2. No usable venv: install straight into a private folder with the system
+    #    pip. --target is exempt from PEP 668's externally-managed lock.
+    try:
+        ok, out = _run(
+            [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "--quiet",
+             "--upgrade", "--target", PYLIB_DIR] + GRAPH_PACKAGES
         )
+    except Exception as exc:
+        ok, out = False, str(exc)
+    if ok:
+        return None
+    if "No module named pip" in out:
+        reasons.append("pip is not installed")
+    else:
+        reasons.append("pip install failed")
+    return "; ".join(reasons)
+
+
+def _ensure_graph_deps():
+    if _graph_deps_importable():
+        return
+    _add_local_sitepackages()
+    if _graph_deps_importable():
+        log("deps: found msal + requests in the install folder")
+        return
+
+    log("deps: msal/requests missing for %s, installing" % sys.executable)
+    reason = _self_install_graph_deps()
+    _add_local_sitepackages()
+    if _graph_deps_importable():
+        log("deps: installed msal + requests")
+        return
+
+    raise RuntimeError(
+        "InnerCider couldn't install the Microsoft sign-in library (msal) on this "
+        "computer (%s). Open a terminal and run:  sudo apt install python3-venv "
+        "python3-pip  then re-run the InnerCider installer. Details are in %s."
+        % (reason or "unknown reason", LOG_PATH)
+    )
+
+
+def _import_msal():
+    _ensure_graph_deps()
+    import msal
+    return msal
 
 
 def _import_requests():
-    try:
-        import requests  # noqa: F401
-        return requests
-    except ImportError:
-        raise RuntimeError(
-            "The Python package 'requests' is not installed for the interpreter "
-            "running this host. Re-run install_linux.sh, which creates a venv "
-            "with msal + requests."
-        )
+    _ensure_graph_deps()
+    import requests
+    return requests
 
 
 def _load_cache(msal):
