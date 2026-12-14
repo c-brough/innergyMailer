@@ -39,22 +39,57 @@ chmod +x "$HOST_PY"
 #    `pip install --user msal` fails outright — a venv is the supported route.
 #    Only the "Outlook on the web" (Graph) path needs these; the host imports
 #    them lazily, so a failure here still leaves the "Default mail client" path
-#    working. Don't abort the install over it.
+#    working. Don't abort the install over it — but say so loudly at the end,
+#    and leave the host able to finish the job itself on first sign-in.
+#
+#    --system-site-packages: lets a distro-packaged python3-cryptography satisfy
+#    msal's dependency, so 32-bit Raspberry Pi OS doesn't try (and fail) to
+#    compile it from source with Rust.
 PYTHON_BIN="$SYS_PYTHON"
-if ! "$SYS_PYTHON" -c "import venv, ensurepip" >/dev/null 2>&1; then
+
+venv_works() { "$SYS_PYTHON" -c "import venv, ensurepip" >/dev/null 2>&1; }
+
+if ! venv_works && command -v apt-get >/dev/null 2>&1; then
+  # Debian ships venv's pip bootstrap in a separate package. Offer to fetch it
+  # rather than silently skipping (which is what left sign-in broken before).
+  PYVER="$("$SYS_PYTHON" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+  echo "python3-venv is missing; installing it (sudo may ask for your password)..."
+  if [[ -e /dev/tty ]]; then
+    sudo apt-get install -y python3-venv "python${PYVER}-venv" </dev/tty || \
+      sudo apt-get install -y python3-venv </dev/tty || true
+  fi
+fi
+
+DEPS_OK=0
+if ! venv_works; then
   echo "WARNING: python3-venv is missing, skipping the Graph dependencies." >&2
   echo "         Install it and re-run:  sudo apt install python3-venv" >&2
 else
-  echo "Creating venv -> $VENV_DIR"
-  "$SYS_PYTHON" -m venv "$VENV_DIR"
-  if "$VENV_DIR/bin/pip" install --quiet --upgrade msal requests; then
-    PYTHON_BIN="$VENV_DIR/bin/python3"
-    echo "Installed msal + requests into the venv"
-  else
-    echo "WARNING: could not install msal/requests (no network?)." >&2
-    echo "         'Outlook on the web' will fail until you re-run this script." >&2
-    echo "         The 'Default mail client' option needs no extra packages." >&2
+  # A venv left half-built by an earlier failed run (no bin/pip) makes
+  # `python -m venv` a no-op, so start clean if it's broken.
+  if [[ -d "$VENV_DIR" && ! -x "$VENV_DIR/bin/pip" ]]; then
+    rm -rf "$VENV_DIR"
   fi
+  echo "Creating venv -> $VENV_DIR"
+  if "$SYS_PYTHON" -m venv --system-site-packages "$VENV_DIR"; then
+    # The venv is the host's interpreter from here on, even if pip fails below:
+    # the host can retry the install into it on first sign-in.
+    PYTHON_BIN="$VENV_DIR/bin/python3"
+    "$VENV_DIR/bin/python3" -m pip install --quiet --disable-pip-version-check --upgrade pip >/dev/null 2>&1 || true
+    if "$VENV_DIR/bin/python3" -m pip install --quiet --disable-pip-version-check --upgrade msal requests; then
+      echo "Installed msal + requests into the venv"
+    else
+      echo "WARNING: could not install msal/requests into the venv." >&2
+    fi
+  else
+    echo "WARNING: could not create the venv at $VENV_DIR." >&2
+    rm -rf "$VENV_DIR"
+  fi
+fi
+
+# Verify with the interpreter the browser will actually run.
+if "$PYTHON_BIN" -c "import msal, requests" >/dev/null 2>&1; then
+  DEPS_OK=1
 fi
 
 # 3. Wrapper that invokes the host with that absolute interpreter.
@@ -131,6 +166,17 @@ if [[ -d "$HOME/snap/chromium" || -d "$HOME/.var/app/org.chromium.Chromium" ]]; 
   echo "      block launching a native host from outside the sandbox, so the" >&2
   echo "      draft-email feature may not work there. The apt/deb Chromium" >&2
   echo "      (default on Raspberry Pi OS) has no such restriction." >&2
+fi
+
+if [[ "$DEPS_OK" != 1 ]]; then
+  echo
+  echo "==================================================================" >&2
+  echo " WARNING: msal + requests are NOT installed for $PYTHON_BIN" >&2
+  echo " 'Outlook on the web' sign-in will try to install them itself the" >&2
+  echo " first time you click Sign in. If that fails too, run:" >&2
+  echo "     sudo apt install python3-venv python3-pip" >&2
+  echo " and then run this installer again." >&2
+  echo "==================================================================" >&2
 fi
 
 echo
