@@ -3,6 +3,14 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.29.0] - 2026-12-14
+### Added (meeting scheduler)
+- A purple **Teams** button right of the company name (Cider Press Woodworks LLC) in Innergy's
+  header schedules a **general Teams meeting** that isn't tied to any Innergy record. You type the
+  subject and body; attendees, availability, room and auto-record work the same as page-turn
+  meetings. No page-turn or work-order details are added, and the invite ends with
+  "Powered by your InnerCider <version>". Shown when the meeting scheduler is turned on in Options.
+
 ## [1.28.1] - 2026-12-11
 ### Added (notifications sidebar)
 - A **"View all"** button at the top of the notifications sidebar, next to **Mark all read**.

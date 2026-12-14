@@ -14,6 +14,11 @@
  *
  * The single-selection + WO URL come from the MAIN-world reader
  * (meeting-scheduler-main.js) over window.postMessage (ic-wo-sel).
+ *
+ * Generic meetings: a purple Teams button sits right of the company name in
+ * Innergy's header. It opens the same modal with no Innergy context (no page
+ * turn, no work order): the user types the subject and body, and the body gets
+ * a "Powered by your InnerCider <version>" tagline appended on create.
  */
 
 (() => {
@@ -25,6 +30,7 @@
   // Higher-contrast but harmonious: green / amber / coral / violet / steel.
   const AV_COLOR = { "0": "#5fb98e", "1": "#f2b441", "2": "#e07a6b", "3": "#9b84cf", "4": "#8098b3" };
   const AV_LABEL = { "0": "Free", "1": "Tentative", "2": "Busy", "3": "Out of office", "4": "Working elsewhere" };
+  const COMPANY_RE = /^\s*Cider Press Woodworks,? LLC\s*$/i; // header company name
   const DETAIL_RE = /#\/projects\/[0-9a-fA-F-]{20,}\/workOrder\/([0-9a-fA-F-]{20,})\/details/i;
 
   let enabled = false; // opt-in: off until turned on in Options
@@ -106,6 +112,11 @@
   font:600 12.5px/1 -apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)}
 #ic-meet-fab:hover{background:#1a56db;color:#fff;border-color:#1a56db}
 #ic-meet-fab svg{width:15px;height:15px;fill:currentColor}
+#ic-teams-btn{display:inline-flex;align-items:center;gap:5px;margin-left:10px;vertical-align:middle;flex:none;
+  background:#5b5fc7;color:#fff;border:1px solid #5b5fc7;border-radius:14px;cursor:pointer;padding:4px 11px;white-space:nowrap;
+  font:600 12px/1 -apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#ic-teams-btn:hover{background:#4b4fb0;border-color:#4b4fb0}
+#ic-teams-btn svg{width:14px;height:14px;fill:currentColor}
 .ic-meet-detail-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
   display:inline-flex;align-items:center;gap:6px;background:#fff;color:#1a56db;border:1px solid #c7d0f8;
   border-radius:16px;cursor:pointer;padding:5px 12px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.08);
@@ -178,10 +189,51 @@
   }
 
   const CAL_SVG = "<svg viewBox='0 0 24 24'><path d='M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 6v11H5V8h14z'/></svg>";
+  const CAM_SVG = "<svg viewBox='0 0 24 24'><path d='M4 6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2.4l4.4 3.1A1 1 0 0 0 22 16V8a1 1 0 0 0-1.6-.8L16 10.4V8a2 2 0 0 0-2-2H4z'/></svg>";
   const LOCK_SVG = "<svg viewBox='0 0 24 24'><path d='M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 8V6a3 3 0 0 1 6 0v3H9zm3 4a2 2 0 0 1 1 3.73V20h-2v-3.27A2 2 0 0 1 12 13z'/></svg>";
 
   // ---- triggers --------------------------------------------------------------
-  function apply() { applyFab(); applyDetailBtn(); }
+  function apply() { applyFab(); applyDetailBtn(); applyTeamsBtn(); }
+
+  // Purple "Teams" button right of the company name in Innergy's header, for a
+  // generic meeting unrelated to any Innergy record. The name is found by its
+  // text (Innergy has no stable id for it); the scan is throttled because mount
+  // runs on every DOM mutation.
+  let teamsScanAt = 0, teamsRetry = null;
+  function findCompanyName() {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => COMPANY_RE.test(n.nodeValue || "") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP,
+    });
+    let n;
+    while ((n = w.nextNode())) {
+      const el = n.parentElement;
+      if (!el || el.closest("#ic-meet-overlay, #ic-notif-panel, script, style, title")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height && r.top < 120) return el; // header, not page content
+    }
+    return null;
+  }
+  function applyTeamsBtn() {
+    const cur = document.getElementById("ic-teams-btn");
+    if (!enabled) { if (cur) cur.remove(); return; }
+    if (cur && cur.isConnected) return;
+    const now = Date.now();
+    if (now - teamsScanAt < 1000) {
+      if (!teamsRetry) teamsRetry = setTimeout(() => { teamsRetry = null; applyTeamsBtn(); }, 1100);
+      return;
+    }
+    teamsScanAt = now;
+    const name = findCompanyName();
+    if (!name) return;
+    ensureStyle();
+    const b = document.createElement("button");
+    b.id = "ic-teams-btn";
+    b.type = "button";
+    b.title = "Schedule a Teams meeting";
+    b.innerHTML = CAM_SVG + "<span>Teams</span>";
+    b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openModal({ generic: true }); });
+    name.insertAdjacentElement("afterend", b);
+  }
 
   // Floating button on a WO grid when exactly one WO is checked.
   function fab() { return document.getElementById("ic-meet-fab"); }
@@ -261,22 +313,23 @@
   function closeModal() { const o = document.getElementById("ic-meet-overlay"); if (o) o.remove(); M = null; }
 
   async function openModal(ctxArg) {
-    const sel = ctxArg && (ctxArg.url || ctxArg.items) ? ctxArg : selection;
-    if (!sel || (!sel.url && !(sel.items && sel.items.length))) return;
+    const generic = !!(ctxArg && ctxArg.generic);
+    const sel = generic ? ctxArg : ctxArg && (ctxArg.url || ctxArg.items) ? ctxArg : selection;
+    if (!generic && (!sel || (!sel.url && !(sel.items && sel.items.length)))) return;
     ensureStyle();
     closeModal();
-    const items = sel.items && sel.items.length ? sel.items : [sel];
+    const items = generic ? [] : sel.items && sel.items.length ? sel.items : [sel];
     const multi = items.length > 1;
     // Shared project label only; a cross-project multi has none, and the subject
     // and context fall back to each WO's own project.
     const project = sel.project || "";
-    const woUrl = fullUrl(items[0].url);
+    const woUrl = generic ? "" : fullUrl(items[0].url);
     const overlay = document.createElement("div");
     overlay.id = "ic-meet-overlay";
     overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
     overlay.innerHTML = `
 <div id="ic-meet-card">
-  <div class="mh"><h2>Schedule page-turn meeting</h2><button class="mx" title="Close">×</button></div>
+  <div class="mh"><h2>${generic ? "Schedule Teams meeting" : "Schedule page-turn meeting"}</h2><button class="mx" title="Close">×</button></div>
   <div class="mb">
     <div class="ic-auth">
       <div class="ic-auth-icon">${LOCK_SVG}</div>
@@ -314,7 +367,7 @@
 
     const q = (c) => overlay.querySelector(c);
     M = {
-      overlay, sel, woUrl,
+      overlay, sel, woUrl, generic,
       att: [], rooms: [], schedules: {}, acItems: [], acIndex: -1,
       el: {
         card: q("#ic-meet-card"), subj: q(".subj"), date: q(".date"), time: q(".time"), dur: q(".dur"),
@@ -328,8 +381,10 @@
       ready: false,
     };
     const E = M.el;
-    // Context: one WO link, or a project-grouped list for multiple.
+    // Context: one WO link, or a project-grouped list for multiple. Generic
+    // meetings have no Innergy context at all.
     E.ctx.innerHTML = "";
+    if (generic) E.ctx.style.display = "none";
     const woLink = (it) => {
       const a = document.createElement("a");
       a.href = fullUrl(it.url); a.target = "_blank"; a.rel = "noopener";
@@ -337,7 +392,9 @@
       a.style.cssText = "display:block;color:#1a56db;word-break:break-all";
       return a;
     };
-    if (multi) {
+    if (generic) {
+      // no context
+    } else if (multi) {
       const projs = distinctProjects(items);
       const head = projs.length > 1
         ? items.length + " work orders · " + projs.length + " projects"
@@ -361,11 +418,12 @@
       a.style.color = "#1a56db";
       E.ctx.appendChild(a);
     }
-    E.subj.value = buildSubjectMulti(items, project);
+    E.subj.value = generic ? "" : buildSubjectMulti(items, project);
+    if (generic) E.subj.placeholder = "Meeting subject";
     E.subj.addEventListener("input", () => { if (M) M.subjEdited = true; });
     // Project name isn't a column on the project-scoped grid — fill it from the
     // picker, unless the user has already tweaked the subject.
-    if (!project && !multi) {
+    if (!generic && !project && !multi) {
       fetchProjectName(projIdFromHash()).then((pn) => {
         if (pn && M && !M.subjEdited) M.el.subj.value = buildSubjectMulti(items, pn);
       });
@@ -373,7 +431,7 @@
     E.date.value = todayStr();
     E.time.value = nextHalfHour();
     const crossProject = distinctProjects(items).length > 1;
-    E.body.value = multi
+    E.body.value = generic ? "" : multi
       ? "Page-turn review for the following work orders:\n\n" + items.map((it) => {
           const proj = crossProject ? cleanProject(it.project) : "";
           const wo = `${it.name || it.label}${it.number ? " (" + it.number + ")" : ""}`;
@@ -386,6 +444,7 @@
     E.go.addEventListener("click", createMeeting);
     [E.date, E.time, E.dur].forEach((x) => x.addEventListener("change", () => refreshAssistant()));
     E.room.addEventListener("change", () => refreshAssistant());
+    if (generic) { E.body.rows = 6; E.body.placeholder = "What's the meeting about?"; }
     E.authBtn.addEventListener("click", connect);
     wireAttendees();
     buildLegend();
@@ -667,9 +726,14 @@
     const endD = new Date(startD.getTime() + Number(E.dur.value) * 60000);
     const endISO = `${endD.getFullYear()}-${pad(endD.getMonth() + 1)}-${pad(endD.getDate())}T${pad(endD.getHours())}:${pad(endD.getMinutes())}:00`;
     const autoRecord = await new Promise((r) => chrome.storage.local.get("meetingAutoRecord", (d) => r(d.meetingAutoRecord !== false)));
+    if (M.generic && !E.subj.value.trim()) { setMsg("Enter a subject.", true); E.subj.focus(); return; }
+    // Generic meetings carry a tagline after a few blank lines.
+    const bodyText = M.generic
+      ? (E.body.value.trim() ? E.body.value.replace(/\s+$/, "") + "\n\n\n\n" : "") + "Powered by your InnerCider " + chrome.runtime.getManifest().version
+      : E.body.value;
     const meeting = {
       subject: E.subj.value.trim() || "Page Turn",
-      bodyHtml: toHtmlBody(E.body.value, M.woUrl),
+      bodyHtml: toHtmlBody(bodyText, M.woUrl),
       startISO, endISO, timeZone: tzName(),
       attendees: M.att.map((em) => ({ email: em })),
       roomEmail: roomEmail(), roomName: roomName(),
