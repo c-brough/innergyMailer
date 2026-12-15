@@ -107,7 +107,7 @@
     const s = document.createElement("style");
     s.id = "ic-meet-style";
     s.textContent = `
-#ic-meet-fab{position:fixed;left:22px;bottom:22px;z-index:2147483600;display:inline-flex;align-items:center;gap:6px;
+#ic-meet-fab{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483600;display:inline-flex;align-items:center;gap:6px;
   background:var(--ic-bg, #fff);color:var(--ic-link, #1a56db);border:1px solid var(--ic-accent-border, #c7d0f8);border-radius:16px;cursor:pointer;padding:6px 13px;white-space:nowrap;
   font:600 12.5px/1 -apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)}
 #ic-meet-fab:hover{background:#1a56db;color:#fff;border-color:#1a56db}
@@ -236,7 +236,8 @@
     name.insertAdjacentElement("afterend", b);
   }
 
-  // Floating button on a WO grid when exactly one WO is checked.
+  // Floating button on a WO grid when one or more WOs are checked, centered
+  // across the screen width to match the detail page's centered button.
   function fab() { return document.getElementById("ic-meet-fab"); }
   // Count of valid selected WOs (1 single, N for a multi-selection — the WOs may
   // span projects), or 0 when nothing qualifies (none selected).

@@ -3,6 +3,12 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.30.1] - 2026-12-15
+### Changed (meeting scheduler)
+- The **Schedule page turn** button that appears when you check work orders on a grid now sits
+  centered along the bottom of the screen instead of in the lower-left corner, matching where the
+  button sits on a single work order's page.
+
 ## [1.30.0] - 2026-12-15
 ### Changed (all features)
 - **InnerCider follows Innergy's dark mode.** When you turn on dark mode in Innergy, every
