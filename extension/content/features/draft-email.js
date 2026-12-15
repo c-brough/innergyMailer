@@ -548,8 +548,8 @@
 
     const card = document.createElement("div");
     Object.assign(card.style, {
-      background: "#fff",
-      color: "#1a1a1a",
+      background: "var(--ic-bg, #fff)",
+      color: "var(--ic-fg, #1a1a1a)",
       borderRadius: "10px",
       padding: "20px 22px",
       width: "420px",
@@ -566,7 +566,7 @@
     const sub = document.createElement("div");
     sub.textContent =
       "These files have no innergyEmailAttach setting. Check the ones to include:";
-    Object.assign(sub.style, { color: "#666", marginBottom: "14px" });
+    Object.assign(sub.style, { color: "var(--ic-fg-2, #666)", marginBottom: "14px" });
 
     const list = document.createElement("div");
     const checkboxes = files.map((f) => {
@@ -603,9 +603,9 @@
       Object.assign(b.style, {
         padding: "8px 14px",
         borderRadius: "6px",
-        border: primary ? "none" : "1px solid #ccc",
-        background: primary ? "#2e7d32" : "#f3f3f3",
-        color: primary ? "#fff" : "#1a1a1a",
+        border: primary ? "none" : "1px solid var(--ic-border, #ccc)",
+        background: primary ? "#2e7d32" : "var(--ic-bg-2, #f3f3f3)",
+        color: primary ? "#fff" : "var(--ic-fg, #1a1a1a)",
         fontWeight: "600",
         cursor: "pointer",
       });
@@ -658,8 +658,8 @@
     const wrap = document.createElement("div");
     Object.assign(wrap.style, {
       display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px",
-      padding: "5px 7px", border: "1px solid #ccc", borderRadius: "6px",
-      minHeight: "34px", boxSizing: "border-box", cursor: "text", background: "#fff",
+      padding: "5px 7px", border: "1px solid var(--ic-border, #ccc)", borderRadius: "6px",
+      minHeight: "34px", boxSizing: "border-box", cursor: "text", background: "var(--ic-bg, #fff)",
     });
     const input = document.createElement("input");
     input.type = "text"; input.placeholder = recips.length ? "" : "recipient@example.com";
@@ -670,7 +670,7 @@
 
     function flashInvalid() {
       wrap.style.borderColor = "#e23b3b";
-      setTimeout(() => { wrap.style.borderColor = "#ccc"; }, 900);
+      setTimeout(() => { wrap.style.borderColor = "var(--ic-border, #ccc)"; }, 900);
     }
     function render() {
       wrap.querySelectorAll(".ic-chip").forEach((c) => c.remove());
@@ -679,8 +679,8 @@
         chip.className = "ic-chip";
         Object.assign(chip.style, {
           display: "inline-flex", alignItems: "center", gap: "6px", maxWidth: "100%",
-          padding: "2px 6px 2px 9px", background: "#eef2fd", border: "1px solid #c7d0f8",
-          borderRadius: "12px", fontSize: "12.5px", color: "#1a3a8a",
+          padding: "2px 6px 2px 9px", background: "var(--ic-accent-soft, #eef2fd)", border: "1px solid var(--ic-accent-border, #c7d0f8)",
+          borderRadius: "12px", fontSize: "12.5px", color: "var(--ic-accent-strong, #1a3a8a)",
         });
         const label = document.createElement("span");
         label.textContent = email; label.title = "Click to edit";
@@ -751,7 +751,7 @@
     });
     const card = document.createElement("div");
     Object.assign(card.style, {
-      background: "#fff", color: "#1a1a1a", borderRadius: "10px", padding: "18px 22px",
+      background: "var(--ic-bg, #fff)", color: "var(--ic-fg, #1a1a1a)", borderRadius: "10px", padding: "18px 22px",
       width: "75vw", height: "75vh", maxWidth: "75vw", maxHeight: "75vh",
       boxShadow: "0 8px 30px rgba(0,0,0,.3)", display: "flex", flexDirection: "column",
     });
@@ -767,12 +767,12 @@
         : { marginBottom: "10px", flex: "0 0 auto" });
       const lab = document.createElement("div");
       lab.textContent = labelText;
-      Object.assign(lab.style, { fontSize: "12px", fontWeight: "600", color: "#555", marginBottom: "4px" });
+      Object.assign(lab.style, { fontSize: "12px", fontWeight: "600", color: "var(--ic-fg-2, #555)", marginBottom: "4px" });
       wrap.append(lab, el);
       return wrap;
     };
     const inputStyle = {
-      width: "100%", boxSizing: "border-box", padding: "7px 9px", border: "1px solid #ccc",
+      width: "100%", boxSizing: "border-box", padding: "7px 9px", border: "1px solid var(--ic-border, #ccc)",
       borderRadius: "6px", font: "13px -apple-system, system-ui, sans-serif",
     };
     const toField = buildRecipientField(ctx.recipients);
@@ -788,11 +788,11 @@
     const checks = [];
     if (undecidedFiles && undecidedFiles.length) {
       const sub = document.createElement("div");
-      sub.textContent = "Also attach:"; Object.assign(sub.style, { fontSize: "12px", fontWeight: "600", color: "#555", margin: "8px 0 2px" });
+      sub.textContent = "Also attach:"; Object.assign(sub.style, { fontSize: "12px", fontWeight: "600", color: "var(--ic-fg-2, #555)", margin: "8px 0 2px" });
       att.appendChild(sub);
       for (const f of undecidedFiles) {
         const row = document.createElement("label");
-        Object.assign(row.style, { display: "flex", alignItems: "center", gap: "8px", padding: "3px 0", cursor: "pointer", color: "#333" });
+        Object.assign(row.style, { display: "flex", alignItems: "center", gap: "8px", padding: "3px 0", cursor: "pointer", color: "var(--ic-fg, #333)" });
         const cb = document.createElement("input"); cb.type = "checkbox"; Object.assign(cb.style, { width: "15px", height: "15px" });
         const span = document.createElement("span"); span.textContent = f.name;
         row.append(cb, span); att.appendChild(row);
@@ -806,7 +806,7 @@
     const btns = document.createElement("div");
     Object.assign(btns.style, { display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "12px", flex: "0 0 auto" });
     const discard = document.createElement("button"); discard.type = "button"; discard.textContent = "Discard";
-    Object.assign(discard.style, { padding: "8px 14px", borderRadius: "6px", border: "1px solid #ccc", background: "#f3f3f3", cursor: "pointer", fontWeight: "600" });
+    Object.assign(discard.style, { padding: "8px 14px", borderRadius: "6px", border: "1px solid var(--ic-border, #ccc)", background: "var(--ic-bg-2, #f3f3f3)", cursor: "pointer", fontWeight: "600" });
     const send = document.createElement("button"); send.type = "button"; send.textContent = "Send";
     Object.assign(send.style, { padding: "8px 16px", borderRadius: "6px", border: "none", background: "#2f6feb", color: "#fff", cursor: "pointer", fontWeight: "700" });
 
@@ -822,20 +822,20 @@
     send.addEventListener("click", () => {
       const recipients = toField.getRecipients();
       if (!recipients.length) {
-        status.textContent = "Add at least one recipient."; status.style.color = "#c62828";
+        status.textContent = "Add at least one recipient."; status.style.color = "var(--ic-danger, #c62828)";
         return;
       }
       send.disabled = true; send.style.opacity = "0.6"; send.textContent = "Sending…";
       discard.disabled = true;
-      status.textContent = "Sending via Outlook on the web…"; status.style.color = "#555";
+      status.textContent = "Sending via Outlook on the web…"; status.style.color = "var(--ic-fg-2, #555)";
       // Route the eventual MAIL_RESULT to this modal.
       composeOnResult = (ok, message) => {
         if (ok) {
-          status.textContent = "✓ " + (message || "Sent."); status.style.color = "#2e7d32";
+          status.textContent = "✓ " + (message || "Sent."); status.style.color = "var(--ic-ok, #2e7d32)";
           send.textContent = "Sent"; composeOnResult = null;
           setTimeout(close, 1200);
         } else {
-          status.textContent = "✗ " + (message || "Send failed."); status.style.color = "#c62828";
+          status.textContent = "✗ " + (message || "Send failed."); status.style.color = "var(--ic-danger, #c62828)";
           send.disabled = false; send.style.opacity = "1"; send.textContent = "Send";
           discard.disabled = false; composeOnResult = null;
         }

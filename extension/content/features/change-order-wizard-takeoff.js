@@ -311,16 +311,16 @@
     const st = document.createElement("style");
     st.id = "ic-cowt-style";
     st.textContent = `
-      #ic-cowt{position:fixed;right:20px;bottom:20px;z-index:2147483600;max-width:360px;background:#fff;color:#1f2937;
-        border:1px solid #e5e7eb;border-left:4px solid #7c3aed;border-radius:10px;box-shadow:0 10px 34px rgba(0,0,0,.22);
+      #ic-cowt{position:fixed;right:20px;bottom:20px;z-index:2147483600;max-width:360px;background:var(--ic-bg, #fff);color:var(--ic-fg, #1f2937);
+        border:1px solid var(--ic-border, #e5e7eb);border-left:4px solid #7c3aed;border-radius:10px;box-shadow:0 10px 34px rgba(0,0,0,.22);
         padding:12px 14px;font:13px/1.4 -apple-system,Segoe UI,Roboto,sans-serif}
       #ic-cowt.ok{border-left-color:#16a34a}
       #ic-cowt.err{border-left-color:#dc2626}
       #ic-cowt .h{font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:8px}
       #ic-cowt .h b{flex:1}
-      #ic-cowt .x{cursor:pointer;border:none;background:#f3f4f6;width:22px;height:22px;border-radius:6px;font-size:14px;color:#374151}
-      #ic-cowt .msg{color:#334155}
-      #ic-cowt .spin{width:13px;height:13px;border:2px solid #ddd6fe;border-top-color:#7c3aed;border-radius:50%;animation:iccowtSpin .7s linear infinite}
+      #ic-cowt .x{cursor:pointer;border:none;background:var(--ic-bg-2, #f3f4f6);width:22px;height:22px;border-radius:6px;font-size:14px;color:var(--ic-fg, #374151)}
+      #ic-cowt .msg{color:var(--ic-fg, #334155)}
+      #ic-cowt .spin{width:13px;height:13px;border:2px solid var(--ic-violet-border, #ddd6fe);border-top-color:#7c3aed;border-radius:50%;animation:iccowtSpin .7s linear infinite}
       @keyframes iccowtSpin{to{transform:rotate(360deg)}}`;
     (document.head || document.documentElement).appendChild(st);
   }

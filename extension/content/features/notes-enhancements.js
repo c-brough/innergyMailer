@@ -26,7 +26,7 @@
   const NOTE_RE = new RegExp("#.*/notes/(" + GUID + ")");
   const WO_RE = new RegExp("/workOrder/(" + GUID + ")");
   const PROJ_RE = new RegExp("/projects/(" + GUID + ")");
-  const RED = "#c62828";
+  const RED = "var(--ic-danger, #c62828)";
   const HL_CLASS = "ic-note-mention";
   const TARGET_CLASS = "ic-note-target";
 
