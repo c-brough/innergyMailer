@@ -134,10 +134,135 @@
     features.push(feature);
   }
 
+  // ---- Theme (follow Innergy's dark mode) -------------------------------------
+  // Every injected color is written as `var(--ic-<token>, <light color>)`. The
+  // tokens are only defined while Innergy is dark, so light mode renders
+  // exactly the original colors and dark mode swaps in the values below.
+  // Innergy doesn't document how it marks dark mode, so we look for a "dark"
+  // class/attribute on <html>/<body> and, failing that, measure the page's own
+  // background behind our UI. Re-checked whenever <html>/<body> attributes or
+  // <head> stylesheets change, plus a slow poll as a safety net.
+  const DARK_TOKENS = {
+    bg: "#1f2329", "bg-2": "#2a2f37", "accent-soft": "#1e2a44", "violet-soft": "#2a2440",
+    "danger-soft": "#3a1f22", "ok-soft": "#1c3326", "warn-soft": "#3a321c", "teal-soft": "#173532",
+    border: "#3d444f", "accent-border": "#34477a", "violet-border": "#4c3d7a",
+    "danger-border": "#6b2c2c", "ok-border": "#2c5a3c",
+    fg: "#e6e8eb", "fg-2": "#b3bac5", "fg-3": "#8b94a1", link: "#7aa7ff", "accent-strong": "#b9c8ff",
+    danger: "#f87171", ok: "#4ade80", violet: "#c4b5fd", warn: "#fbbf24", teal: "#5eead4",
+  };
+  const OURS_RE = /^(ic|icn|innercider)-/;
+  const DARK_NAME_RE = /(^|[\s_-])dark([\s_-]|$)|dark-?(mode|theme)|theme-?dark/i;
+  const themeListeners = [];
+  let isDark = false;
+
+  function ensureThemeStyle() {
+    if (document.getElementById("ic-theme-style")) return;
+    const s = document.createElement("style");
+    s.id = "ic-theme-style";
+    const vars = Object.entries(DARK_TOKENS).map(([k, v]) => `--ic-${k}:${v}`).join(";");
+    const D = 'html[data-ic-theme="dark"] ';
+    const roots = ['[id^="ic-"]', '[id^="icn-"]', '[id^="innercider-"]', '[class^="ic-"]', '[class^="icn-"]', '[class^="innercider-"]'];
+    const fields = (suffix) => roots.flatMap((r) =>
+      ["input:not([type=checkbox]):not([type=radio])", "select", "textarea"].map((f) => D + r + " " + f + suffix)).join(",");
+    // Innergy's dark theme restyles every input on the page (dark fill, dark
+    // text); give ours readable defaults. Features that style their own fields
+    // still override these with their own rules or inline styles.
+    s.textContent = `html[data-ic-theme="dark"]{${vars}}
+${fields("")}{color-scheme:dark;color:var(--ic-fg);background-color:var(--ic-bg);border-color:var(--ic-border)}
+${fields(":disabled")}{color:var(--ic-fg-2);background-color:var(--ic-bg-2)}
+${fields("::placeholder")}{color:var(--ic-fg-3);opacity:1}`;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  function isOurs(el) {
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      if (OURS_RE.test(n.id || "")) return true;
+      const c = typeof n.className === "string" ? n.className : "";
+      if (c && c.split(/\s+/).some((t) => OURS_RE.test(t))) return true;
+    }
+    return false;
+  }
+
+  // Relative luminance of an opaque-enough computed background, else null.
+  function bgLuminance(el) {
+    const m = getComputedStyle(el).backgroundColor.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const [r, g, b, a = 1] = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+    if (a < 0.9) return null;
+    const lin = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+
+  // Background behind a viewport point, ignoring our own UI and see-through
+  // layers (modal backdrops).
+  function luminanceAt(x, y) {
+    const stack = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [];
+    for (const el of stack) {
+      if (isOurs(el)) continue;
+      const l = bgLuminance(el);
+      if (l != null) return l;
+    }
+    return null;
+  }
+
+  function detectDark() {
+    const root = document.documentElement, body = document.body;
+    for (const el of [root, body]) {
+      if (!el) continue;
+      const attrs = [el.className, el.getAttribute("data-theme"), el.getAttribute("data-bs-theme"),
+        el.getAttribute("theme"), el.getAttribute("data-mode")].filter((v) => typeof v === "string").join(" ");
+      if (DARK_NAME_RE.test(attrs)) return true;
+    }
+    const w = window.innerWidth, h = window.innerHeight;
+    const samples = [[w / 2, h / 2], [w * 0.25, h * 0.75], [w * 0.75, h * 0.3], [w / 2, 30]]
+      .map(([x, y]) => luminanceAt(x, y)).filter((l) => l != null);
+    if (samples.length) return samples.filter((l) => l < 0.2).length > samples.length / 2;
+    for (const el of [body, root]) {
+      const l = el ? bgLuminance(el) : null;
+      if (l != null) return l < 0.2;
+    }
+    return false;
+  }
+
+  function refreshTheme() {
+    let dark;
+    try { dark = detectDark(); } catch (e) { return; }
+    ensureThemeStyle();
+    const root = document.documentElement;
+    const want = dark ? "dark" : "light";
+    if (root.getAttribute("data-ic-theme") !== want) root.setAttribute("data-ic-theme", want);
+    if (dark === isDark) return;
+    isDark = dark;
+    log(`theme: ${want}`);
+    for (const fn of themeListeners) { try { fn(dark); } catch (e) { warn("theme listener threw", e); } }
+  }
+
+  let themeTimer = null;
+  function scheduleThemeCheck() {
+    if (themeTimer) return;
+    themeTimer = setTimeout(() => { themeTimer = null; refreshTheme(); }, 150);
+  }
+
+  function startTheme() {
+    refreshTheme();
+    const mo = new MutationObserver(scheduleThemeCheck);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-bs-theme", "theme", "data-mode"] });
+    if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-bs-theme", "theme", "data-mode"] });
+    if (document.head) mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["href", "disabled", "media"] });
+    setInterval(refreshTheme, 3000);
+    window.addEventListener("focus", scheduleThemeCheck);
+  }
+
   window.InnerCider = {
     log,
     warn,
     htmlToText,
+    theme: {
+      start: startTheme,
+      refresh: scheduleThemeCheck,
+      isDark: () => isDark,
+      onChange: (fn) => themeListeners.push(fn),
+    },
     innergy: {
       getPoId,
       fetchPoFiles,

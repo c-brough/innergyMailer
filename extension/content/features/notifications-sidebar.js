@@ -28,7 +28,7 @@
   const TYPES = ["mentioned", "replies", "assigned", "reports", "other"];
   const TYPE_LABEL = { mentioned: "Mentioned", replies: "Replies", assigned: "Assigned", reports: "Reports", other: "Other" };
   // Innergy task/quest status id → label + pill color.
-  const STATUS_COLOR = { 1: "#8a93a0", 2: "#1a56db", 3: "#e08600", 4: "#7b4fd1", 5: "#2e9e5b", 6: "#c62828" };
+  const STATUS_COLOR = { 1: "var(--ic-fg-3, #8a93a0)", 2: "var(--ic-link, #1a56db)", 3: "#e08600", 4: "#7b4fd1", 5: "#2e9e5b", 6: "var(--ic-danger, #c62828)" };
 
   // ---- settings (opt-in + default filters) -------------------------------------
   const settings = { enabled: false, defaultStatus: "unread", types: { notes: true, tasks: true, reports: true, other: true } };
@@ -178,45 +178,45 @@
 #ic-notif-toggle.has-unread svg{animation:icnBellIcon 1.5s ease-in-out infinite}
 #ic-notif-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e23b3b;color:#fff;font:700 10px -apple-system,system-ui,sans-serif;display:none;align-items:center;justify-content:center;box-sizing:border-box}
 #ic-notif-badge.show{display:flex}
-#ic-notif-panel{position:fixed;top:0;right:0;height:100vh;width:380px;max-width:94vw;background:#fff;color:#1a1a1a;z-index:2147483601;box-shadow:-4px 0 24px rgba(0,0,0,.22);transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;font:13px -apple-system,system-ui,sans-serif}
+#ic-notif-panel{position:fixed;top:0;right:0;height:100vh;width:380px;max-width:94vw;background:var(--ic-bg, #fff);color:var(--ic-fg, #1a1a1a);z-index:2147483601;box-shadow:-4px 0 24px rgba(0,0,0,.22);transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;font:13px -apple-system,system-ui,sans-serif}
 #ic-notif-panel.open{transform:translateX(0)}
-.icn-head{padding:12px 14px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.icn-head{padding:12px 14px;border-bottom:1px solid var(--ic-border, #eee);display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .icn-head b{font-size:15px;flex:1}
-.icn-ibtn{border:none;background:#f3f3f3;border-radius:6px;cursor:pointer;padding:5px 8px;font-size:12.5px;color:#333}
-.icn-ibtn:hover{background:#e8ecf7}
-.icn-tools{padding:10px 14px;border-bottom:1px solid #eee;flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
-.icn-search{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #ccc;border-radius:7px;font:13px inherit}
-.icn-seg{display:inline-flex;border:1px solid #ccd;border-radius:7px;overflow:hidden}
-.icn-seg button{border:none;background:#fff;cursor:pointer;padding:5px 12px;font:600 12.5px inherit;color:#555}
+.icn-ibtn{border:none;background:var(--ic-bg-2, #f3f3f3);border-radius:6px;cursor:pointer;padding:5px 8px;font-size:12.5px;color:var(--ic-fg, #333)}
+.icn-ibtn:hover{background:var(--ic-bg-2, #e8ecf7)}
+.icn-tools{padding:10px 14px;border-bottom:1px solid var(--ic-border, #eee);flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
+.icn-search{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--ic-border, #ccc);border-radius:7px;font:13px inherit;background:var(--ic-bg, #fff);color:var(--ic-fg, #1a1a1a)}
+.icn-seg{display:inline-flex;border:1px solid var(--ic-border, #ccd);border-radius:7px;overflow:hidden}
+.icn-seg button{border:none;background:var(--ic-bg, #fff);cursor:pointer;padding:5px 12px;font:600 12.5px inherit;color:var(--ic-fg-2, #555)}
 .icn-seg button.on{background:#1a56db;color:#fff}
-.icn-filter-pop{border:1px solid #ddd;border-radius:8px;padding:8px 10px;background:#fafafa;display:none}
+.icn-filter-pop{border:1px solid var(--ic-border, #ddd);border-radius:8px;padding:8px 10px;background:var(--ic-bg, #fafafa);display:none}
 .icn-filter-pop.show{display:block}
 .icn-filter-pop label{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}
 .icn-list{flex:1 1 auto;overflow:auto}
-.icn-item{padding:10px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer;position:relative}
-.icn-item:hover{background:#f7f9ff}
-.icn-item.unread{background:#fffdf5}
-.icn-item.unread:hover{background:#fdf7ea}
+.icn-item{padding:10px 14px;border-bottom:1px solid var(--ic-border, #f0f0f0);cursor:pointer;position:relative}
+.icn-item:hover{background:var(--ic-accent-soft, #f7f9ff)}
+.icn-item.unread{background:var(--ic-warn-soft, #fffdf5)}
+.icn-item.unread:hover{background:var(--ic-warn-soft, #fdf7ea)}
 .icn-dot{position:absolute;left:5px;top:14px;width:7px;height:7px;border-radius:50%;background:#f57c00}
 .icn-body{font-size:12.8px;line-height:1.4;margin-left:4px}
-.icn-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 0 4px;font-size:11.5px;color:#777}
+.icn-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 0 4px;font-size:11.5px;color:var(--ic-fg-3, #777)}
 .icn-ctx{margin:6px 0 0 4px}
-.icn-chip{display:inline-block;background:#eef2fd;border:1px solid #c7d0f8;border-radius:10px;padding:2px 8px;color:#1a3a8a;cursor:pointer;max-width:100%;line-height:1.35;font-size:12px;white-space:normal;word-break:break-word}
+.icn-chip{display:inline-block;background:var(--ic-accent-soft, #eef2fd);border:1px solid var(--ic-accent-border, #c7d0f8);border-radius:10px;padding:2px 8px;color:var(--ic-accent-strong, #1a3a8a);cursor:pointer;max-width:100%;line-height:1.35;font-size:12px;white-space:normal;word-break:break-word}
 .icn-task{margin:6px 0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .icn-pill{display:inline-block;padding:1px 9px;border-radius:10px;font-size:11px;font-weight:700}
-.icn-due{font-size:11.5px;color:#777}
-.icn-act{color:#1a56db;cursor:pointer}
-.icn-more{padding:10px;text-align:center;color:#1a56db;cursor:pointer;font-size:12.5px}
-.icn-empty{padding:24px 14px;text-align:center;color:#999}
-.icn-status{padding:8px 14px;font-size:12px;min-height:16px;color:#555;flex:0 0 auto}
+.icn-due{font-size:11.5px;color:var(--ic-fg-3, #777)}
+.icn-act{color:var(--ic-link, #1a56db);cursor:pointer}
+.icn-more{padding:10px;text-align:center;color:var(--ic-link, #1a56db);cursor:pointer;font-size:12.5px}
+.icn-empty{padding:24px 14px;text-align:center;color:var(--ic-fg-3, #999)}
+.icn-status{padding:8px 14px;font-size:12px;min-height:16px;color:var(--ic-fg-2, #555);flex:0 0 auto}
 #ic-note-pop{position:fixed;inset:0;z-index:2147483602;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center}
 #ic-note-pop.show{display:flex}
-#ic-note-pop .card{background:#fff;border-radius:10px;padding:16px 18px;width:520px;max-width:92vw;max-height:80vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:13px;line-height:1.5}
+#ic-note-pop .card{background:var(--ic-bg, #fff);border-radius:10px;padding:16px 18px;width:520px;max-width:92vw;max-height:80vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:13px;line-height:1.5}
 #ic-note-pop h3{margin:0 0 8px;font-size:15px}
-#ic-note-pop .parent{border-left:3px solid #ccd;padding:4px 10px;color:#666;margin-bottom:10px;white-space:pre-wrap}
+#ic-note-pop .parent{border-left:3px solid var(--ic-border, #ccd);padding:4px 10px;color:var(--ic-fg-2, #666);margin-bottom:10px;white-space:pre-wrap}
 #ic-note-pop .body{white-space:pre-wrap}
-#ic-note-pop .meta{color:#888;font-size:12px;margin-top:8px}
-#ic-note-pop .x{float:right;cursor:pointer;color:#888;font-size:16px}
+#ic-note-pop .meta{color:var(--ic-fg-3, #888);font-size:12px;margin-top:8px}
+#ic-note-pop .x{float:right;cursor:pointer;color:var(--ic-fg-3, #888);font-size:16px}
 `;
     (document.head || document.documentElement).appendChild(s);
   }
@@ -429,14 +429,14 @@
       if (qid) {
         const wrap = document.createElement("div");
         wrap.className = "icn-task";
-        wrap.innerHTML = `<span class="icn-pill" style="background:#eee;color:#888">loading…</span>`;
+        wrap.innerHTML = `<span class="icn-pill" style="background:var(--ic-bg-2, #eee);color:var(--ic-fg-3, #888)">loading…</span>`;
         row.appendChild(wrap);
         fetchQuest(qid).then((info) => {
           if (!info) { wrap.remove(); return; }
           wrap.innerHTML = "";
           const s = document.createElement("span");
           s.className = "icn-pill"; s.textContent = info.statusName || "—";
-          s.style.background = STATUS_COLOR[info.statusId] || "#777"; s.style.color = "#fff";
+          s.style.background = STATUS_COLOR[info.statusId] || "var(--ic-fg-3, #777)"; s.style.color = "#fff";
           wrap.appendChild(s);
           if (info.dueDate) {
             const due = document.createElement("span");

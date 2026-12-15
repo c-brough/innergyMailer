@@ -108,7 +108,7 @@
     s.id = "ic-meet-style";
     s.textContent = `
 #ic-meet-fab{position:fixed;left:22px;bottom:22px;z-index:2147483600;display:inline-flex;align-items:center;gap:6px;
-  background:#fff;color:#1a56db;border:1px solid #c7d0f8;border-radius:16px;cursor:pointer;padding:6px 13px;white-space:nowrap;
+  background:var(--ic-bg, #fff);color:var(--ic-link, #1a56db);border:1px solid var(--ic-accent-border, #c7d0f8);border-radius:16px;cursor:pointer;padding:6px 13px;white-space:nowrap;
   font:600 12.5px/1 -apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)}
 #ic-meet-fab:hover{background:#1a56db;color:#fff;border-color:#1a56db}
 #ic-meet-fab svg{width:15px;height:15px;fill:currentColor}
@@ -118,7 +118,7 @@
 #ic-teams-btn:hover{background:#4b4fb0;border-color:#4b4fb0}
 #ic-teams-btn svg{width:14px;height:14px;fill:currentColor}
 .ic-meet-detail-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
-  display:inline-flex;align-items:center;gap:6px;background:#fff;color:#1a56db;border:1px solid #c7d0f8;
+  display:inline-flex;align-items:center;gap:6px;background:var(--ic-bg, #fff);color:var(--ic-link, #1a56db);border:1px solid var(--ic-accent-border, #c7d0f8);
   border-radius:16px;cursor:pointer;padding:5px 12px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.08);
   font:600 12px/1 -apple-system,Segoe UI,Roboto,sans-serif}
 .ic-meet-detail-btn:hover{background:#1a56db;color:#fff;border-color:#1a56db}
@@ -126,53 +126,54 @@
 #ic-meet-overlay{position:fixed;inset:0;z-index:2147483601;background:rgba(15,23,42,.5);display:flex;align-items:center;
   justify-content:center;font:13px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;animation:icMeetFade .18s ease-out}
 @keyframes icMeetFade{from{opacity:0}to{opacity:1}}
-#ic-meet-card{width:680px;max-width:94vw;max-height:90vh;background:#fff;color:#1f2937;border-radius:14px;
+#ic-meet-card{width:680px;max-width:94vw;max-height:90vh;background:var(--ic-bg, #fff);color:var(--ic-fg, #1f2937);border-radius:14px;
   box-shadow:0 24px 70px rgba(0,0,0,.4);display:flex;flex-direction:column;overflow:hidden}
-#ic-meet-card .mh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #e5e7eb}
+#ic-meet-card .mh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--ic-border, #e5e7eb)}
 #ic-meet-card .mh h2{margin:0;font-size:16px;flex:1}
-#ic-meet-card .mx{cursor:pointer;border:none;background:#f3f4f6;width:30px;height:30px;border-radius:8px;font-size:17px;color:#374151}
+#ic-meet-card .mx{cursor:pointer;border:none;background:var(--ic-bg-2, #f3f4f6);width:30px;height:30px;border-radius:8px;font-size:17px;color:var(--ic-fg, #374151)}
 #ic-meet-card .mb{padding:14px 18px;overflow:auto}
-#ic-meet-card label.fl{display:block;font-size:12px;font-weight:700;color:#475569;margin:12px 0 4px;text-transform:uppercase;letter-spacing:.03em}
+#ic-meet-card label.fl{display:block;font-size:12px;font-weight:700;color:var(--ic-fg-2, #475569);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.03em}
 #ic-meet-card input[type=text],#ic-meet-card input[type=date],#ic-meet-card input[type=time],#ic-meet-card select,#ic-meet-card textarea{
-  width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font:13px inherit}
+  width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--ic-border, #cbd5e1);border-radius:7px;font:13px inherit;
+  background:var(--ic-bg, #fff);color:var(--ic-fg, #1f2937)}
 #ic-meet-card .row{display:flex;gap:10px;flex-wrap:wrap}
 #ic-meet-card .row>div{flex:1;min-width:120px}
-.ic-chips{display:flex;flex-wrap:wrap;gap:6px;border:1px solid #cbd5e1;border-radius:7px;padding:5px;min-height:38px;position:relative}
-.ic-chip{display:inline-flex;align-items:center;gap:5px;background:#eef2fd;border:1px solid #c7d0f8;border-radius:12px;padding:2px 6px 2px 9px;font-size:12px;color:#1a3a8a}
+.ic-chips{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--ic-border, #cbd5e1);border-radius:7px;padding:5px;min-height:38px;position:relative}
+.ic-chip{display:inline-flex;align-items:center;gap:5px;background:var(--ic-accent-soft, #eef2fd);border:1px solid var(--ic-accent-border, #c7d0f8);border-radius:12px;padding:2px 6px 2px 9px;font-size:12px;color:var(--ic-accent-strong, #1a3a8a)}
 .ic-chip b{font-weight:600}
-.ic-chip .x{cursor:pointer;font-weight:700;color:#5566aa}
-.ic-chips input{border:none;outline:none;flex:1;min-width:140px;font:13px inherit;padding:4px}
-.ic-ac{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #cbd5e1;border-top:none;border-radius:0 0 8px 8px;
+.ic-chip .x{cursor:pointer;font-weight:700;color:var(--ic-accent-strong, #5566aa)}
+.ic-chips input{border:none;outline:none;background:transparent;color:inherit;flex:1;min-width:140px;font:13px inherit;padding:4px}
+.ic-ac{position:absolute;left:0;right:0;top:100%;background:var(--ic-bg, #fff);border:1px solid var(--ic-border, #cbd5e1);border-top:none;border-radius:0 0 8px 8px;
   box-shadow:0 10px 24px rgba(0,0,0,.14);max-height:220px;overflow:auto;z-index:5;display:none}
 .ic-ac.show{display:block}
 .ic-ac div{padding:7px 10px;cursor:pointer;font-size:12.5px}
-.ic-ac div:hover,.ic-ac div.on{background:#eef2ff}
+.ic-ac div:hover,.ic-ac div.on{background:var(--ic-accent-soft, #eef2ff)}
 .ic-ac .nm{font-weight:600}
-.ic-ac .em{color:#64748b;font-size:11.5px}
-.ic-sa{margin-top:6px;border:1px solid #cbd3dd;border-radius:8px;overflow:auto}
+.ic-ac .em{color:var(--ic-fg-2, #64748b);font-size:11.5px}
+.ic-sa{margin-top:6px;border:1px solid var(--ic-border, #cbd3dd);border-radius:8px;overflow:auto}
 .ic-sa table{border-collapse:collapse;width:100%;font-size:11px}
-.ic-sa td,.ic-sa th{border:1px solid #d5dbe3;padding:0;height:22px}
-.ic-sa th{position:sticky;top:0;background:#eef2f7;font-weight:700;color:#334155;padding:3px 4px;white-space:nowrap;text-align:left}
-.ic-sa .who{position:sticky;left:0;background:#fff;padding:3px 8px;white-space:nowrap;font-weight:700;color:#1f2937;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.ic-sa td,.ic-sa th{border:1px solid var(--ic-border, #d5dbe3);padding:0;height:22px}
+.ic-sa th{position:sticky;top:0;background:var(--ic-bg-2, #eef2f7);font-weight:700;color:var(--ic-fg, #334155);padding:3px 4px;white-space:nowrap;text-align:left}
+.ic-sa .who{position:sticky;left:0;background:var(--ic-bg, #fff);padding:3px 8px;white-space:nowrap;font-weight:700;color:var(--ic-fg, #1f2937);max-width:160px;overflow:hidden;text-overflow:ellipsis}
 .ic-sa .cell{width:18px;cursor:pointer}
 .ic-sa .cell.sel{box-shadow:inset 0 0 0 2px #1a3a8a}
-.ic-sa-legend{display:flex;gap:12px;flex-wrap:wrap;margin:7px 2px 0;font-size:11px;color:#475569}
+.ic-sa-legend{display:flex;gap:12px;flex-wrap:wrap;margin:7px 2px 0;font-size:11px;color:var(--ic-fg-2, #475569)}
 .ic-sa-legend span{display:inline-flex;align-items:center;gap:5px;font-weight:600}
 .ic-sa-legend i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.18)}
-#ic-meet-card .mf{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid #e5e7eb}
+#ic-meet-card .mf{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--ic-border, #e5e7eb)}
 #ic-meet-card .mf .msg{flex:1;font-size:12.5px}
-#ic-meet-card .mf button{cursor:pointer;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#334155}
+#ic-meet-card .mf button{cursor:pointer;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;border:1px solid var(--ic-border, #cbd5e1);background:var(--ic-bg, #fff);color:var(--ic-fg, #334155)}
 #ic-meet-card .mf button.go{background:#1a56db;border-color:#1a56db;color:#fff}
 #ic-meet-card .mf button.go:disabled{opacity:.6;cursor:default}
-#ic-meet-card .ctx{font-size:12.5px;color:#475569;background:#f8fafc;border:1px solid #eef1f5;border-radius:7px;padding:8px 10px}
-#ic-meet-card .ctx a{color:#1a56db;word-break:break-all}
+#ic-meet-card .ctx{font-size:12.5px;color:var(--ic-fg-2, #475569);background:var(--ic-bg-2, #f8fafc);border:1px solid var(--ic-border, #eef1f5);border-radius:7px;padding:8px 10px}
+#ic-meet-card .ctx a{color:var(--ic-link, #1a56db);word-break:break-all}
 .ic-done{text-align:center;padding:10px}
 .ic-done .j{display:inline-block;margin:8px 6px 0;padding:8px 14px;border-radius:8px;background:#1a56db;color:#fff;text-decoration:none;font-weight:600}
-.ic-done .j.alt{background:#fff;color:#1a56db;border:1px solid #1a56db}
+.ic-done .j.alt{background:var(--ic-bg, #fff);color:var(--ic-link, #1a56db);border:1px solid #1a56db}
 .ic-auth{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:34px 20px 30px}
-.ic-auth-icon{width:48px;height:48px;border-radius:50%;background:#eef2fd;display:flex;align-items:center;justify-content:center;color:#1a56db}
+.ic-auth-icon{width:48px;height:48px;border-radius:50%;background:var(--ic-accent-soft, #eef2fd);display:flex;align-items:center;justify-content:center;color:var(--ic-link, #1a56db)}
 .ic-auth-icon svg{width:24px;height:24px;fill:currentColor}
-.ic-auth-msg{font-size:14px;color:#334155;max-width:420px;line-height:1.5}
+.ic-auth-msg{font-size:14px;color:var(--ic-fg, #334155);max-width:420px;line-height:1.5}
 .ic-auth-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:260px;
   background:#1a56db;color:#fff;border:none;border-radius:11px;cursor:pointer;padding:14px 26px;
   font:700 15px/1 -apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 3px 10px rgba(26,86,219,.3)}
@@ -182,8 +183,8 @@
   display:none;animation:icMeetSpin .7s linear infinite}
 .ic-auth.busy .ic-auth-spin{display:inline-block}
 @keyframes icMeetSpin{to{transform:rotate(360deg)}}
-.ic-auth-err{font-size:12.5px;color:#b91c1c;max-width:420px}
-.ic-auth-sub{font-size:12px;color:#94a3b8}
+.ic-auth-err{font-size:12.5px;color:var(--ic-danger, #b91c1c);max-width:420px}
+.ic-auth-sub{font-size:12px;color:var(--ic-fg-3, #94a3b8)}
 `;
     (document.head || document.documentElement).appendChild(s);
   }
@@ -354,7 +355,7 @@
     <div class="ic-chips att"><input type="text" placeholder="Type a name or email…" /><div class="ic-ac"></div></div>
     <label class="fl">Room</label>
     <select class="room"><option value="">(loading rooms…)</option></select>
-    <label class="fl">Availability <span style="font-weight:400;text-transform:none;color:#94a3b8">— click a slot to set the start time</span></label>
+    <label class="fl">Availability <span style="font-weight:400;text-transform:none;color:var(--ic-fg-3, #94a3b8)">— click a slot to set the start time</span></label>
     <div class="ic-sa"></div>
     <div class="ic-sa-legend"></div>
     <label class="fl">Invite body</label>
@@ -389,7 +390,7 @@
       const a = document.createElement("a");
       a.href = fullUrl(it.url); a.target = "_blank"; a.rel = "noopener";
       a.textContent = (it.name || it.label) + (it.number ? " (" + it.number + ")" : "");
-      a.style.cssText = "display:block;color:#1a56db;word-break:break-all";
+      a.style.cssText = "display:block;color:var(--ic-link, #1a56db);word-break:break-all";
       return a;
     };
     if (generic) {
@@ -405,7 +406,7 @@
         // Cross-project: group the WOs under each project heading.
         for (const pn of projs) {
           E.ctx.appendChild(Object.assign(document.createElement("div"),
-            { textContent: pn, style: "font-weight:600;color:#475569;margin:6px 0 2px" }));
+            { textContent: pn, style: "font-weight:600;color:var(--ic-fg-2, #475569);margin:6px 0 2px" }));
           for (const it of items.filter((i) => cleanProject(i.project) === pn)) E.ctx.appendChild(woLink(it));
         }
       } else {
@@ -415,7 +416,7 @@
       E.ctx.appendChild(Object.assign(document.createElement("span"), { textContent: "Work order: " }));
       const a = document.createElement("a");
       a.href = woUrl; a.target = "_blank"; a.rel = "noopener"; a.textContent = items[0].label || woUrl;
-      a.style.color = "#1a56db";
+      a.style.color = "var(--ic-link, #1a56db)";
       E.ctx.appendChild(a);
     }
     E.subj.value = generic ? "" : buildSubjectMulti(items, project);
@@ -683,7 +684,7 @@
     for (let i = 0; i < n; i++) html += `<th>${slotLabel(i)}</th>`;
     html += "</tr>";
     if (!emails.length) {
-      html += `<tr><td class="who" style="color:#94a3b8">Add attendees to see availability</td><td colspan="${n}"></td></tr>`;
+      html += `<tr><td class="who" style="color:var(--ic-fg-3, #94a3b8)">Add attendees to see availability</td><td colspan="${n}"></td></tr>`;
     }
     for (const em of emails) {
       const av = map ? (map[em.toLowerCase()] || "") : "";
@@ -746,19 +747,19 @@
     if (!r || !r.ok) { setMsg("Couldn't create the meeting: " + ((r && r.error) || "unknown error"), true); return; }
     showDone(r.meeting || {});
   }
-  function setMsg(t, err) { if (M) { M.el.msg.textContent = t; M.el.msg.style.color = err ? "#b91c1c" : "#475569"; } }
+  function setMsg(t, err) { if (M) { M.el.msg.textContent = t; M.el.msg.style.color = err ? "var(--ic-danger, #b91c1c)" : "var(--ic-fg-2, #475569)"; } }
 
   function showDone(mtg) {
     const card = M.el.card;
     const body = card.querySelector(".mb");
     body.innerHTML = `<div class="ic-done"><div style="font-size:40px">✅</div>
       <div style="font-size:15px;font-weight:700;margin-top:4px">Meeting created &amp; invites sent</div>
-      <div style="color:#475569;margin-top:4px">The Teams invite is on your calendar and sent to the attendees${M.el.room.value ? " and room" : ""}.</div>
+      <div style="color:var(--ic-fg-2, #475569);margin-top:4px">The Teams invite is on your calendar and sent to the attendees${M.el.room.value ? " and room" : ""}.</div>
       <div class="ic-rec"></div>
       <div></div></div>`;
     const rec = body.querySelector(".ic-rec");
-    if (mtg.autoRecord === true) { rec.textContent = "🔴 Auto-recording & transcription are on — AI notes will be generated."; rec.style.cssText = "color:#157347;margin-top:6px;font-size:12.5px"; }
-    else if (mtg.autoRecordError) { rec.textContent = "Note: couldn't enable auto-recording (" + mtg.autoRecordError + "). The meeting is still created."; rec.style.cssText = "color:#b45309;margin-top:6px;font-size:12px"; }
+    if (mtg.autoRecord === true) { rec.textContent = "🔴 Auto-recording & transcription are on — AI notes will be generated."; rec.style.cssText = "color:var(--ic-ok, #157347);margin-top:6px;font-size:12.5px"; }
+    else if (mtg.autoRecordError) { rec.textContent = "Note: couldn't enable auto-recording (" + mtg.autoRecordError + "). The meeting is still created."; rec.style.cssText = "color:var(--ic-warn, #b45309);margin-top:6px;font-size:12px"; }
     const wrap = body.querySelector(".ic-done div:last-child");
     if (mtg.joinUrl) { const a = document.createElement("a"); a.className = "j"; a.href = mtg.joinUrl; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Join Teams meeting"; wrap.appendChild(a); }
     if (mtg.webLink) { const a = document.createElement("a"); a.className = "j alt"; a.href = mtg.webLink; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Open in Outlook"; wrap.appendChild(a); }

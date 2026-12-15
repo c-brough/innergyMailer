@@ -3,6 +3,15 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.30.0] - 2026-12-15
+### Changed (all features)
+- **InnerCider follows Innergy's dark mode.** When you turn on dark mode in Innergy, every
+  InnerCider pop-up, button and panel goes dark too: the page-turn and Teams meeting scheduler,
+  notifications sidebar, email drafts, time-tracking dialogs, change-order wizard, note drafts and
+  file-path links. Inputs now stay readable (light text on a dark field) instead of turning dark
+  gray on white. Switch back to light mode and everything returns to the usual look; no reload
+  needed.
+
 ## [1.29.0] - 2026-12-14
 ### Added (meeting scheduler)
 - A purple **Teams** button right of the company name (Cider Press Woodworks LLC) in Innergy's

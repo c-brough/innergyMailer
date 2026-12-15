@@ -97,3 +97,17 @@ manifest `key` unchanged — both are load-bearing for every existing install.
 There's no automated test suite yet — verify by hand against a live Innergy
 page: load the extension unpacked, open a PO page, confirm your feature does
 its thing and the console shows `[InnerCider]` logs with no errors.
+
+## Colors and dark mode
+
+InnerCider follows Innergy's dark mode (`InnerCider.theme` in `content/core.js` sets
+`data-ic-theme="dark"` on `<html>` while Innergy is dark). Write every color your feature injects
+as `var(--ic-<token>, <light color>)`, e.g. `background:var(--ic-bg, #fff);color:var(--ic-fg, #1f2937)`.
+The tokens are only defined in dark mode, so light mode keeps your exact colors. Tokens: `bg`,
+`bg-2`, `border`, `fg`, `fg-2`, `fg-3`, `link`, `accent-soft`, `accent-border`, `accent-strong`,
+`danger`/`danger-soft`/`danger-border`, `ok`/`ok-soft`/`ok-border`, `violet`/`violet-soft`/
+`violet-border`, `warn`/`warn-soft`, `teal`/`teal-soft`. Solid brand buttons (blue with white text)
+can stay as plain colors. Give root elements an `ic-`, `icn-` or `innercider-` id or class so the
+detector ignores them and inputs inside get dark-mode defaults. SVG presentation attributes
+(`fill="…"`) don't accept `var()`; use `style="fill:var(…)"`. `InnerCider.theme.onChange(fn)`
+tells you when the theme flips, if you need it.

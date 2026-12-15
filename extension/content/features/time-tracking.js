@@ -548,7 +548,7 @@
       });
       const arrow = document.createElement("span");
       arrow.textContent = side === "before" ? "▲" : "▼";
-      Object.assign(arrow.style, { color: "#555", fontSize: "9px", textShadow: "0 1px 2px rgba(255,255,255,.8)" });
+      Object.assign(arrow.style, { color: "var(--ic-fg-2, #555)", fontSize: "9px", textShadow: "0 1px 2px rgba(255,255,255,.8)" });
       const many = mkPillBtn("Add Segments", "#2f6feb", ctx.statusFiltered);
       if (!ctx.statusFiltered) {
         const where = side === "before" ? "before (above)" : "after (below)";
@@ -629,15 +629,15 @@
     const input = document.createElement("input");
     input.type = "text"; input.autocomplete = "off"; input.placeholder = placeholder;
     Object.assign(input.style, {
-      width: "100%", boxSizing: "border-box", padding: "6px 8px", border: "1px solid #ccc",
-      borderRadius: "6px", font: "13px -apple-system, system-ui, sans-serif", background: "#fff",
+      width: "100%", boxSizing: "border-box", padding: "6px 8px", border: "1px solid var(--ic-border, #ccc)",
+      borderRadius: "6px", font: "13px -apple-system, system-ui, sans-serif", background: "var(--ic-bg, #fff)",
     });
     wrap.appendChild(input);
 
     function paint() {
       const bad = required && !selectedId && !input.disabled;
-      input.style.borderColor = bad ? "#e23b3b" : "#ccc";
-      input.style.background = input.disabled ? "#f3f3f3" : bad ? "#fff6f6" : "#fff";
+      input.style.borderColor = bad ? "#e23b3b" : "var(--ic-border, #ccc)";
+      input.style.background = input.disabled ? "var(--ic-bg-2, #f3f3f3)" : bad ? "var(--ic-danger-soft, #fff6f6)" : "var(--ic-bg, #fff)";
     }
     function filtered() {
       const q = input.value.trim().toLowerCase();
@@ -670,7 +670,7 @@
     }
     function paintHighlight() {
       if (!listEl) return;
-      [...listEl.children].forEach((c, i) => { c.style.background = i === highlight ? "#eef3ff" : ""; });
+      [...listEl.children].forEach((c, i) => { c.style.background = i === highlight ? "var(--ic-accent-soft, #eef3ff)" : ""; });
     }
     function renderList() {
       if (!listEl) return;
@@ -679,7 +679,7 @@
       if (!opts.length) {
         const empty = document.createElement("div");
         empty.textContent = loading ? "Loading…" : "No matches";
-        Object.assign(empty.style, { padding: "8px 10px", color: "#888" });
+        Object.assign(empty.style, { padding: "8px 10px", color: "var(--ic-fg-3, #888)" });
         listEl.appendChild(empty);
         return;
       }
@@ -689,7 +689,7 @@
         Object.assign(row.style, {
           padding: "7px 10px", cursor: "pointer", whiteSpace: "nowrap",
           overflow: "hidden", textOverflow: "ellipsis",
-          background: i === highlight ? "#eef3ff" : "", fontWeight: it.id === selectedId ? "600" : "400",
+          background: i === highlight ? "var(--ic-accent-soft, #eef3ff)" : "", fontWeight: it.id === selectedId ? "600" : "400",
         });
         row.addEventListener("mouseenter", () => { highlight = i; paintHighlight(); });
         row.addEventListener("mousedown", (e) => { e.preventDefault(); choose(it); });
@@ -702,7 +702,7 @@
       if (!listEl) {
         listEl = document.createElement("div");
         Object.assign(listEl.style, {
-          position: "fixed", zIndex: "2147483647", background: "#fff", border: "1px solid #ccc",
+          position: "fixed", zIndex: "2147483647", background: "var(--ic-bg, #fff)", border: "1px solid var(--ic-border, #ccc)",
           borderRadius: "6px", boxShadow: "0 6px 20px rgba(0,0,0,.18)", maxHeight: "220px",
           overflowY: "auto", width: "max-content", maxWidth: "min(620px, 92vw)",
           font: "13px -apple-system, system-ui, sans-serif",
@@ -774,15 +774,15 @@
     const input = document.createElement("input");
     input.type = "text"; input.autocomplete = "off"; input.placeholder = "– : –";
     Object.assign(input.style, {
-      width: "100%", boxSizing: "border-box", padding: "6px 8px", border: "1px solid #ccc",
-      borderRadius: "6px", font: "13px -apple-system, system-ui, sans-serif", background: "#fff", textAlign: "center",
+      width: "100%", boxSizing: "border-box", padding: "6px 8px", border: "1px solid var(--ic-border, #ccc)",
+      borderRadius: "6px", font: "13px -apple-system, system-ui, sans-serif", background: "var(--ic-bg, #fff)", textAlign: "center",
     });
     wrap.appendChild(input);
 
     function paint() {
       const bad = required && valueMs == null;
-      input.style.borderColor = bad ? "#e23b3b" : "#ccc";
-      input.style.background = bad ? "#fff6f6" : "#fff";
+      input.style.borderColor = bad ? "#e23b3b" : "var(--ic-border, #ccc)";
+      input.style.background = bad ? "var(--ic-danger-soft, #fff6f6)" : "var(--ic-bg, #fff)";
     }
     function bounds() { try { return getBounds ? getBounds() : {}; } catch (e) { return {}; } }
     function options() {
@@ -836,7 +836,7 @@
       if (!opts.length) {
         const e = document.createElement("div");
         e.textContent = "Type a time, e.g. 4:30pm";
-        Object.assign(e.style, { padding: "8px 10px", color: "#888" });
+        Object.assign(e.style, { padding: "8px 10px", color: "var(--ic-fg-3, #888)" });
         listEl.appendChild(e);
         return;
       }
@@ -845,7 +845,7 @@
         row.textContent = fmtTime(t);
         Object.assign(row.style, {
           padding: "6px 12px", cursor: "pointer", whiteSpace: "nowrap", textAlign: "center",
-          background: i === highlight ? "#eef3ff" : "", fontWeight: t === valueMs ? "600" : "400",
+          background: i === highlight ? "var(--ic-accent-soft, #eef3ff)" : "", fontWeight: t === valueMs ? "600" : "400",
         });
         row.addEventListener("mouseenter", () => { highlight = i; paintHighlight(); });
         row.addEventListener("mousedown", (e) => { e.preventDefault(); choose(t); });
@@ -854,7 +854,7 @@
     }
     function paintHighlight() {
       if (!listEl) return;
-      [...listEl.children].forEach((c, i) => { c.style.background = i === highlight ? "#eef3ff" : ""; });
+      [...listEl.children].forEach((c, i) => { c.style.background = i === highlight ? "var(--ic-accent-soft, #eef3ff)" : ""; });
     }
     function openList() {
       if (input.disabled) return;
@@ -862,7 +862,7 @@
       if (!listEl) {
         listEl = document.createElement("div");
         Object.assign(listEl.style, {
-          position: "fixed", zIndex: "2147483647", background: "#fff", border: "1px solid #ccc",
+          position: "fixed", zIndex: "2147483647", background: "var(--ic-bg, #fff)", border: "1px solid var(--ic-border, #ccc)",
           borderRadius: "6px", boxShadow: "0 6px 20px rgba(0,0,0,.18)", maxHeight: "240px",
           overflowY: "auto", width: "max-content", font: "13px -apple-system, system-ui, sans-serif",
         });
@@ -938,16 +938,16 @@
 
     // Mode toggle (segmented): Generic | Job
     const toggle = document.createElement("div");
-    Object.assign(toggle.style, { display: showToggle ? "inline-flex" : "none", border: "1px solid #ccd", borderRadius: "7px", overflow: "hidden", marginBottom: "10px" });
+    Object.assign(toggle.style, { display: showToggle ? "inline-flex" : "none", border: "1px solid var(--ic-border, #ccd)", borderRadius: "7px", overflow: "hidden", marginBottom: "10px" });
     function mkSeg(label, val) {
       const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.dataset.mode = val;
-      Object.assign(b.style, { padding: "5px 14px", border: "none", background: "#fff", cursor: "pointer", font: "13px -apple-system, system-ui, sans-serif", fontWeight: "600", color: "#555" });
+      Object.assign(b.style, { padding: "5px 14px", border: "none", background: "var(--ic-bg, #fff)", cursor: "pointer", font: "13px -apple-system, system-ui, sans-serif", fontWeight: "600", color: "var(--ic-fg-2, #555)" });
       b.addEventListener("click", () => setMode(val));
       return b;
     }
     const segGeneric = mkSeg("Generic", "generic");
     const segJob = mkSeg("Job", "job");
-    segJob.style.borderLeft = "1px solid #ccd";
+    segJob.style.borderLeft = "1px solid var(--ic-border, #ccd)";
     toggle.append(segGeneric, segJob);
 
     // Generic section: one labor-item combo.
@@ -978,8 +978,8 @@
       jobWrap.style.display = mode === "job" ? "block" : "none";
       for (const b of [segGeneric, segJob]) {
         const on = b.dataset.mode === mode;
-        b.style.background = on ? "#1a56db" : "#fff";
-        b.style.color = on ? "#fff" : "#555";
+        b.style.background = on ? "#1a56db" : "var(--ic-bg, #fff)";
+        b.style.color = on ? "#fff" : "var(--ic-fg-2, #555)";
       }
       fire();
     }
@@ -1018,7 +1018,7 @@
     block.style.marginBottom = "10px";
     const lab = document.createElement("div");
     lab.textContent = text;
-    Object.assign(lab.style, { color: "#555", fontSize: "12px", fontWeight: "600", marginBottom: "4px" });
+    Object.assign(lab.style, { color: "var(--ic-fg-2, #555)", fontSize: "12px", fontWeight: "600", marginBottom: "4px" });
     block.append(lab, controlEl);
     return block;
   }
@@ -1032,7 +1032,7 @@
     overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
     const card = document.createElement("div");
     Object.assign(card.style, {
-      background: "#fff", color: "#1a1a1a", borderRadius: "10px", padding: "18px 20px",
+      background: "var(--ic-bg, #fff)", color: "var(--ic-fg, #1a1a1a)", borderRadius: "10px", padding: "18px 20px",
       width: "440px", maxWidth: "92vw", maxHeight: "85vh", overflowY: "auto", boxShadow: "0 8px 30px rgba(0,0,0,.3)",
     });
     overlay.appendChild(card);
@@ -1049,12 +1049,12 @@
       const h = document.createElement("div"); h.textContent = title;
       Object.assign(h.style, { fontWeight: "700", fontSize: "15px", marginBottom: "10px" });
       const body = document.createElement("div");
-      Object.assign(body.style, { fontSize: "13px", color: "#333", lineHeight: "1.5" });
+      Object.assign(body.style, { fontSize: "13px", color: "var(--ic-fg, #333)", lineHeight: "1.5" });
       lines.forEach((l) => { const d = document.createElement("div"); d.textContent = "• " + l; d.style.marginBottom = "4px"; body.appendChild(d); });
       const btns = document.createElement("div");
       Object.assign(btns.style, { display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "16px" });
       const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Cancel";
-      Object.assign(cancel.style, { padding: "8px 14px", borderRadius: "6px", border: "1px solid #ccc", background: "#f3f3f3", cursor: "pointer", fontWeight: "600" });
+      Object.assign(cancel.style, { padding: "8px 14px", borderRadius: "6px", border: "1px solid var(--ic-border, #ccc)", background: "var(--ic-bg-2, #f3f3f3)", cursor: "pointer", fontWeight: "600" });
       const ok = document.createElement("button"); ok.type = "button"; ok.textContent = "Confirm & save";
       Object.assign(ok.style, { padding: "8px 14px", borderRadius: "6px", border: "none", background: "#1a56db", color: "#fff", fontWeight: "600", cursor: "pointer" });
       let done = false;
@@ -1076,14 +1076,14 @@
     const h = document.createElement("div"); h.textContent = "Add segment";
     Object.assign(h.style, { fontWeight: "700", fontSize: "16px", marginBottom: "2px" });
     const sub = document.createElement("div"); sub.textContent = `${ctx.employeeName} · ${totalH} h`;
-    Object.assign(sub.style, { color: "#666", marginBottom: "14px", fontSize: "12.5px" });
+    Object.assign(sub.style, { color: "var(--ic-fg-2, #666)", marginBottom: "14px", fontSize: "12.5px" });
 
     const picker = mkAllocationPicker({ showToggle: true });
 
     const btns = document.createElement("div");
     Object.assign(btns.style, { display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "8px" });
     const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Cancel";
-    Object.assign(cancel.style, { padding: "8px 14px", borderRadius: "6px", border: "1px solid #ccc", background: "#f3f3f3", cursor: "pointer", fontWeight: "600" });
+    Object.assign(cancel.style, { padding: "8px 14px", borderRadius: "6px", border: "1px solid var(--ic-border, #ccc)", background: "var(--ic-bg-2, #f3f3f3)", cursor: "pointer", fontWeight: "600" });
     const create = document.createElement("button"); create.type = "button"; create.textContent = "Create segment";
     Object.assign(create.style, { padding: "8px 14px", borderRadius: "6px", border: "none", background: "#1f9d57", color: "#fff", fontWeight: "600", cursor: "pointer" });
     const sync = () => { const ok = picker.isValid(); create.disabled = !ok; create.style.opacity = ok ? "1" : "0.5"; create.style.cursor = ok ? "pointer" : "default"; };
@@ -1138,7 +1138,7 @@
     h.textContent = "Split the gap into segments";
     Object.assign(h.style, { fontWeight: "700", fontSize: "16px", marginBottom: "2px" });
     const sub = document.createElement("div");
-    Object.assign(sub.style, { color: "#666", marginBottom: "12px", fontSize: "12.5px" });
+    Object.assign(sub.style, { color: "var(--ic-fg-2, #666)", marginBottom: "12px", fontSize: "12.5px" });
     function setSub() {
       sub.textContent = timeMode
         ? `${ctx.employeeName} · ${fmtTime(winStart)} – ${fmtTime(winEnd)} (${totalH.toFixed(2)} h)`
@@ -1149,18 +1149,18 @@
     const modeRow = document.createElement("div");
     Object.assign(modeRow.style, { display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px" });
     const modeLbl = document.createElement("span"); modeLbl.textContent = "Split:";
-    Object.assign(modeLbl.style, { color: "#555", fontSize: "12.5px", fontWeight: "600" });
+    Object.assign(modeLbl.style, { color: "var(--ic-fg-2, #555)", fontSize: "12.5px", fontWeight: "600" });
     const modeToggle = document.createElement("div");
-    Object.assign(modeToggle.style, { display: "inline-flex", border: "1px solid #ccd", borderRadius: "7px", overflow: "hidden" });
+    Object.assign(modeToggle.style, { display: "inline-flex", border: "1px solid var(--ic-border, #ccd)", borderRadius: "7px", overflow: "hidden" });
     function mkModeSeg(label, val) {
       const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.dataset.m = val;
-      Object.assign(b.style, { padding: "5px 14px", border: "none", background: "#fff", cursor: "pointer", font: "13px -apple-system, system-ui, sans-serif", fontWeight: "600", color: "#555" });
+      Object.assign(b.style, { padding: "5px 14px", border: "none", background: "var(--ic-bg, #fff)", cursor: "pointer", font: "13px -apple-system, system-ui, sans-serif", fontWeight: "600", color: "var(--ic-fg-2, #555)" });
       b.addEventListener("click", () => setTimeMode(val === "time"));
       return b;
     }
     const segHours = mkModeSeg("By hours", "hours");
     const segTime = mkModeSeg("By time", "time");
-    segTime.style.borderLeft = "1px solid #ccd";
+    segTime.style.borderLeft = "1px solid var(--ic-border, #ccd)";
     modeToggle.append(segHours, segTime);
     modeRow.append(modeLbl, modeToggle);
 
@@ -1195,8 +1195,8 @@
       timeMode = on;
       for (const b of [segHours, segTime]) {
         const active = (b.dataset.m === "time") === timeMode;
-        b.style.background = active ? "#1a56db" : "#fff";
-        b.style.color = active ? "#fff" : "#555";
+        b.style.background = active ? "#1a56db" : "var(--ic-bg, #fff)";
+        b.style.color = active ? "#fff" : "var(--ic-fg-2, #555)";
       }
       setSub();
       render();
@@ -1208,19 +1208,19 @@
       list.innerHTML = "";
       splits.forEach((s, i) => {
         const cardRow = document.createElement("div");
-        Object.assign(cardRow.style, { border: "1px solid #eee", borderRadius: "8px", padding: "10px 12px", marginBottom: "10px", background: "#fcfcfd" });
+        Object.assign(cardRow.style, { border: "1px solid var(--ic-border, #eee)", borderRadius: "8px", padding: "10px 12px", marginBottom: "10px", background: "var(--ic-bg, #fcfcfd)" });
         const head = document.createElement("div");
         Object.assign(head.style, { display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" });
         const lbl = document.createElement("span");
         lbl.textContent = `${i + 1}.`;
-        Object.assign(lbl.style, { width: "18px", color: "#444", fontWeight: "600" });
+        Object.assign(lbl.style, { width: "18px", color: "var(--ic-fg, #444)", fontWeight: "600" });
         head.appendChild(lbl);
 
         if (!timeMode) {
           const inp = document.createElement("input");
           inp.type = "number"; inp.min = "0"; inp.step = "0.01";
           inp.value = s.hours == null ? "" : String(s.hours);
-          Object.assign(inp.style, { width: "72px", padding: "5px 7px", border: "1px solid #ccc", borderRadius: "6px", font: "13px inherit" });
+          Object.assign(inp.style, { width: "72px", padding: "5px 7px", border: "1px solid var(--ic-border, #ccc)", borderRadius: "6px", font: "13px inherit" });
           inp.addEventListener("input", (e) => {
             const v = parseFloat(e.target.value);
             s.hours = Number.isFinite(v) ? v : 0;
@@ -1228,7 +1228,7 @@
             recalc();
             renderFooter(true);
           });
-          const unit = document.createElement("span"); unit.textContent = "h"; unit.style.color = "#777";
+          const unit = document.createElement("span"); unit.textContent = "h"; unit.style.color = "var(--ic-fg-3, #777)";
           head.append(inp, unit);
         } else {
           const startIn = mkTimeInput({
@@ -1241,7 +1241,7 @@
             if (i > 0 && s.startMs != null && splits[i - 1].endMs > s.startMs) splits[i - 1].endMs = s.startMs; // avoid overlap behind
             render();
           });
-          const arrow = document.createElement("span"); arrow.textContent = "→"; arrow.style.color = "#999";
+          const arrow = document.createElement("span"); arrow.textContent = "→"; arrow.style.color = "var(--ic-fg-3, #999)";
           const endIn = mkTimeInput({
             dayStart: dStart, required: true, width: "104px",
             getBounds: () => ({ min: s.startMs != null ? s.startMs : (i > 0 ? splits[i - 1].endMs : winStart), max: i < splits.length - 1 ? splits[i + 1].startMs : winEnd }),
@@ -1259,14 +1259,14 @@
           const dur = document.createElement("span");
           const d = s.startMs != null && s.endMs != null ? s.endMs - s.startMs : 0;
           dur.textContent = d > 0 ? fmtDuration(d) : "—";
-          Object.assign(dur.style, { color: d > 0 ? "#555" : "#c62828", fontSize: "12px", minWidth: "64px" });
+          Object.assign(dur.style, { color: d > 0 ? "var(--ic-fg-2, #555)" : "var(--ic-danger, #c62828)", fontSize: "12px", minWidth: "64px" });
           head.append(startIn.el, arrow, endIn.el, dur);
         }
 
         const spacer = document.createElement("span"); spacer.style.flex = "1";
         const del = document.createElement("button");
         del.type = "button"; del.textContent = "✕"; del.title = "Remove segment";
-        Object.assign(del.style, { border: "none", background: "transparent", color: "#c62828", cursor: "pointer", fontSize: "15px" });
+        Object.assign(del.style, { border: "none", background: "transparent", color: "var(--ic-danger, #c62828)", cursor: "pointer", fontSize: "15px" });
         del.disabled = splits.length <= 1;
         del.style.opacity = splits.length <= 1 ? "0.4" : "1";
         del.addEventListener("click", () => { splits.splice(i, 1); if (!timeMode) recalc(); render(); });
@@ -1282,7 +1282,7 @@
           if (isBreak(gap)) {
             const chip = document.createElement("div");
             chip.textContent = `⏸ ${fmtDuration(gap)} unpaid break`;
-            Object.assign(chip.style, { margin: "-4px 0 10px 4px", color: "#8a6d3b", fontSize: "12px", fontWeight: "600" });
+            Object.assign(chip.style, { margin: "-4px 0 10px 4px", color: "var(--ic-warn, #8a6d3b)", fontSize: "12px", fontWeight: "600" });
             list.appendChild(chip);
           }
         }
@@ -1301,7 +1301,7 @@
         const a = allocatedH();
         ok = Math.abs(a - totalH) < 0.005 && splits.every((s) => (s.hours || 0) > 0 && s.picker.isValid());
         text = `Allocated ${a.toFixed(2)} / ${totalH.toFixed(2)} h`;
-        color = ok ? "#2e7d32" : "#c62828";
+        color = ok ? "var(--ic-ok, #2e7d32)" : "var(--ic-danger, #c62828)";
       } else {
         const timesOk = splits.every((s, i) =>
           s.startMs != null && s.endMs != null && s.startMs >= winStart && s.endMs <= winEnd &&
@@ -1317,8 +1317,8 @@
         });
         const tail = winEnd - cursor; if (isBreak(tail)) brk += tail;
         text = `Logged ${fmtDuration(logged)}` + (brk >= MIN_MS ? ` · ${fmtDuration(brk)} break` : "") + ` · window ${fmtDuration(winEnd - winStart)}`;
-        if (!timesOk) { text = "Fix the times: each must be within the gap, in order, and end after start."; color = "#c62828"; }
-        else color = "#555";
+        if (!timesOk) { text = "Fix the times: each must be within the gap, in order, and end after start."; color = "var(--ic-danger, #c62828)"; }
+        else color = "var(--ic-fg-2, #555)";
       }
       remaining.textContent = text;
       remaining.style.color = color;
@@ -1329,7 +1329,7 @@
 
     addRow.type = "button";
     addRow.textContent = "+ Add segment";
-    Object.assign(addRow.style, { padding: "6px 10px", border: "1px dashed #aaa", borderRadius: "6px", background: "#fafafa", cursor: "pointer", fontSize: "13px" });
+    Object.assign(addRow.style, { padding: "6px 10px", border: "1px dashed var(--ic-border, #aaa)", borderRadius: "6px", background: "var(--ic-bg, #fafafa)", cursor: "pointer", fontSize: "13px" });
     addRow.addEventListener("click", () => {
       const s = makeSplit();
       if (timeMode) {
@@ -1346,7 +1346,7 @@
 
     Object.assign(btns.style, { display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "16px" });
     cancel.type = "button"; cancel.textContent = "Cancel";
-    Object.assign(cancel.style, { padding: "8px 14px", borderRadius: "6px", border: "1px solid #ccc", background: "#f3f3f3", cursor: "pointer", fontWeight: "600" });
+    Object.assign(cancel.style, { padding: "8px 14px", borderRadius: "6px", border: "1px solid var(--ic-border, #ccc)", background: "var(--ic-bg-2, #f3f3f3)", cursor: "pointer", fontWeight: "600" });
     cancel.addEventListener("click", () => overlay.remove());
     create.type = "button"; create.textContent = "Create segments";
     Object.assign(create.style, { padding: "8px 14px", borderRadius: "6px", border: "none", background: "#1a56db", color: "#fff", fontWeight: "600" });
@@ -1414,7 +1414,7 @@
     splits = [makeSplit(), makeSplit()];
     recalc();
     setTimeMode(false);
-    for (const b of [segHours, segTime]) { const active = (b.dataset.m === "time") === timeMode; b.style.background = active ? "#1a56db" : "#fff"; b.style.color = active ? "#fff" : "#555"; }
+    for (const b of [segHours, segTime]) { const active = (b.dataset.m === "time") === timeMode; b.style.background = active ? "#1a56db" : "var(--ic-bg, #fff)"; b.style.color = active ? "#fff" : "var(--ic-fg-2, #555)"; }
     setSub();
     render();
     btns.append(cancel, create);
@@ -1497,7 +1497,7 @@
     h.textContent = side === "before" ? "Add segment(s) before" : "Add segment(s) after";
     Object.assign(h.style, { fontWeight: "700", fontSize: "16px", marginBottom: "2px" });
     const sub = document.createElement("div");
-    Object.assign(sub.style, { color: "#666", marginBottom: "12px", fontSize: "12.5px" });
+    Object.assign(sub.style, { color: "var(--ic-fg-2, #666)", marginBottom: "12px", fontSize: "12.5px" });
     const setSub = () => { sub.textContent = `${ctx.employeeName} · window ${fmtTime(winStart)} – ${fmtTime(winEnd)}`; };
 
     // Constrain | Extend toggle for the open edge, with a clock time when extending.
@@ -1507,18 +1507,18 @@
     Object.assign(edgeRow.style, { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "12px" });
     const edgeLbl = document.createElement("span");
     edgeLbl.textContent = edgeWord + ":";
-    Object.assign(edgeLbl.style, { color: "#555", fontSize: "12.5px", fontWeight: "600" });
+    Object.assign(edgeLbl.style, { color: "var(--ic-fg-2, #555)", fontSize: "12.5px", fontWeight: "600" });
     const toggle = document.createElement("div");
-    Object.assign(toggle.style, { display: "inline-flex", border: "1px solid #ccd", borderRadius: "7px", overflow: "hidden" });
+    Object.assign(toggle.style, { display: "inline-flex", border: "1px solid var(--ic-border, #ccd)", borderRadius: "7px", overflow: "hidden" });
     const segKeep = document.createElement("button");
     const segExt = document.createElement("button");
     for (const b of [segKeep, segExt]) {
       b.type = "button";
-      Object.assign(b.style, { padding: "5px 12px", border: "none", background: "#fff", cursor: "pointer", font: "12.5px -apple-system, system-ui, sans-serif", fontWeight: "600", color: "#555" });
+      Object.assign(b.style, { padding: "5px 12px", border: "none", background: "var(--ic-bg, #fff)", cursor: "pointer", font: "12.5px -apple-system, system-ui, sans-serif", fontWeight: "600", color: "var(--ic-fg-2, #555)" });
     }
     segKeep.textContent = `Keep original (${fmtTime(side === "after" ? origEnd : origStart)})`;
     segExt.textContent = `Extend to ${clockWord}`;
-    segExt.style.borderLeft = "1px solid #ccd";
+    segExt.style.borderLeft = "1px solid var(--ic-border, #ccd)";
     const clockIn = mkTimeInput({
       dayStart: dStart, required: true, width: "110px",
       getBounds: () => side === "after"
@@ -1530,8 +1530,8 @@
     clockIn.onChange((ms) => { if (ms != null) { clockMs = ms; relayout(); render(); } });
     function paintEdge() {
       for (const [b, on] of [[segKeep, !extend], [segExt, extend]]) {
-        b.style.background = on ? "#1a56db" : "#fff";
-        b.style.color = on ? "#fff" : "#555";
+        b.style.background = on ? "#1a56db" : "var(--ic-bg, #fff)";
+        b.style.color = on ? "#fff" : "var(--ic-fg-2, #555)";
       }
       clockIn.el.style.display = extend ? "" : "none";
     }
@@ -1552,7 +1552,7 @@
     function staticTime(ms) {
       const s = document.createElement("span");
       s.textContent = ms == null ? "—" : fmtTime(ms);
-      Object.assign(s.style, { display: "inline-block", width: "104px", textAlign: "center", padding: "6px 8px", color: "#777", fontSize: "13px" });
+      Object.assign(s.style, { display: "inline-block", width: "104px", textAlign: "center", padding: "6px 8px", color: "var(--ic-fg-3, #777)", fontSize: "13px" });
       return s;
     }
 
@@ -1565,15 +1565,15 @@
         const isAnchor = !!row.anchor;
         const cardRow = document.createElement("div");
         Object.assign(cardRow.style, {
-          border: "1px solid " + (isAnchor ? "#dbe3ef" : "#eee"), borderRadius: "8px",
-          padding: "10px 12px", marginBottom: "10px", background: isAnchor ? "#f3f7ff" : "#fcfcfd",
+          border: "1px solid " + (isAnchor ? "var(--ic-border, #dbe3ef)" : "var(--ic-border, #eee)"), borderRadius: "8px",
+          padding: "10px 12px", marginBottom: "10px", background: isAnchor ? "var(--ic-accent-soft, #f3f7ff)" : "var(--ic-bg, #fcfcfd)",
         });
         const head = document.createElement("div");
         Object.assign(head.style, { display: "flex", alignItems: "center", gap: "8px" });
 
         const tag = document.createElement("span");
         tag.textContent = isAnchor ? "Existing" : `${side === "before" ? ci + 1 : ci}.`;
-        Object.assign(tag.style, { minWidth: isAnchor ? "58px" : "18px", color: "#444", fontWeight: "600", fontSize: isAnchor ? "11px" : "13px" });
+        Object.assign(tag.style, { minWidth: isAnchor ? "58px" : "18px", color: "var(--ic-fg, #444)", fontWeight: "600", fontSize: isAnchor ? "11px" : "13px" });
         head.appendChild(tag);
 
         // START edge
@@ -1594,7 +1594,7 @@
           head.appendChild(startIn.el);
         }
 
-        const arrow = document.createElement("span"); arrow.textContent = "→"; arrow.style.color = "#999";
+        const arrow = document.createElement("span"); arrow.textContent = "→"; arrow.style.color = "var(--ic-fg-3, #999)";
         head.appendChild(arrow);
 
         // END edge
@@ -1620,7 +1620,7 @@
         const dur = document.createElement("span");
         const d = row.startMs != null && row.endMs != null ? row.endMs - row.startMs : 0;
         dur.textContent = d > 0 ? fmtDuration(d) : "—";
-        Object.assign(dur.style, { color: d > 0 ? "#555" : "#c62828", fontSize: "12px", minWidth: "60px" });
+        Object.assign(dur.style, { color: d > 0 ? "var(--ic-fg-2, #555)" : "var(--ic-danger, #c62828)", fontSize: "12px", minWidth: "60px" });
         head.appendChild(dur);
 
         const spacer = document.createElement("span"); spacer.style.flex = "1"; head.appendChild(spacer);
@@ -1628,7 +1628,7 @@
         if (!isAnchor) {
           const del = document.createElement("button");
           del.type = "button"; del.textContent = "✕"; del.title = "Remove segment";
-          Object.assign(del.style, { border: "none", background: "transparent", color: "#c62828", cursor: "pointer", fontSize: "15px" });
+          Object.assign(del.style, { border: "none", background: "transparent", color: "var(--ic-danger, #c62828)", cursor: "pointer", fontSize: "15px" });
           del.disabled = newRows.length <= 1;
           del.style.opacity = newRows.length <= 1 ? "0.4" : "1";
           del.addEventListener("click", () => { const idx = newRows.indexOf(row); if (idx >= 0) newRows.splice(idx, 1); relayoutNew(); render(); });
@@ -1641,7 +1641,7 @@
           const info = document.createElement("div");
           const dlt = anchorDelta();
           info.textContent = anchorLoadFailed ? "Couldn't load this segment — it can't be resized." : `${anchorLabel}${dlt ? ` · will ${dlt.verb} by ${fmtDuration(dlt.amount)}` : ""}`;
-          Object.assign(info.style, { marginTop: "6px", color: anchorLoadFailed ? "#c62828" : "#5a6b86", fontSize: "12px" });
+          Object.assign(info.style, { marginTop: "6px", color: anchorLoadFailed ? "var(--ic-danger, #c62828)" : "var(--ic-fg-2, #5a6b86)", fontSize: "12px" });
           cardRow.appendChild(info);
         } else {
           cardRow.appendChild(row.picker.el);
@@ -1653,7 +1653,7 @@
         if (row.endMs != null && nextB != null && isBreak(nextB - row.endMs) && !(isAnchor && side === "before")) {
           const chip = document.createElement("div");
           chip.textContent = `⏸ ${fmtDuration(nextB - row.endMs)} unpaid break`;
-          Object.assign(chip.style, { margin: "-4px 0 10px 4px", color: "#8a6d3b", fontSize: "12px", fontWeight: "600" });
+          Object.assign(chip.style, { margin: "-4px 0 10px 4px", color: "var(--ic-warn, #8a6d3b)", fontSize: "12px", fontWeight: "600" });
           list.appendChild(chip);
         }
       });
@@ -1672,9 +1672,9 @@
       const added = newRows.reduce((a, r) => a + Math.max(0, (r.endMs || 0) - (r.startMs || 0)), 0);
       const delta = anchorDelta();
       let text = `Adding ${fmtDuration(added)}` + (delta ? ` · existing ${delta.verb}s ${fmtDuration(delta.amount)}` : "");
-      let color = "#555";
-      if (!timesOk) { text = "Fix the times: each must be within the window, in order, and end after start."; color = "#c62828"; }
-      else if (!dtoOk) { text = anchorLoadFailed ? "Can't shrink the existing segment (load failed)." : "Loading the existing segment…"; color = "#c62828"; }
+      let color = "var(--ic-fg-2, #555)";
+      if (!timesOk) { text = "Fix the times: each must be within the window, in order, and end after start."; color = "var(--ic-danger, #c62828)"; }
+      else if (!dtoOk) { text = anchorLoadFailed ? "Can't shrink the existing segment (load failed)." : "Loading the existing segment…"; color = "var(--ic-danger, #c62828)"; }
       remaining.textContent = text; remaining.style.color = color;
       create.disabled = !ok; create.style.opacity = ok ? "1" : "0.5"; create.style.cursor = ok ? "pointer" : "default";
     }
@@ -1696,13 +1696,13 @@
 
     addBtn.type = "button";
     addBtn.textContent = "+ Add segment";
-    Object.assign(addBtn.style, { padding: "6px 10px", border: "1px dashed #aaa", borderRadius: "6px", background: "#fafafa", cursor: "pointer", fontSize: "13px" });
+    Object.assign(addBtn.style, { padding: "6px 10px", border: "1px dashed var(--ic-border, #aaa)", borderRadius: "6px", background: "var(--ic-bg, #fafafa)", cursor: "pointer", fontSize: "13px" });
     addBtn.addEventListener("click", () => { newRows.push(makeNewRow()); relayoutNew(); render(); });
 
     Object.assign(remaining.style, { marginTop: "12px", fontWeight: "600", fontSize: "13px" });
     Object.assign(btns.style, { display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "16px" });
     cancel.type = "button"; cancel.textContent = "Cancel";
-    Object.assign(cancel.style, { padding: "8px 14px", borderRadius: "6px", border: "1px solid #ccc", background: "#f3f3f3", cursor: "pointer", fontWeight: "600" });
+    Object.assign(cancel.style, { padding: "8px 14px", borderRadius: "6px", border: "1px solid var(--ic-border, #ccc)", background: "var(--ic-bg-2, #f3f3f3)", cursor: "pointer", fontWeight: "600" });
     cancel.addEventListener("click", () => overlay.remove());
     create.type = "button"; create.textContent = "Create";
     Object.assign(create.style, { padding: "8px 14px", borderRadius: "6px", border: "none", background: "#1f9d57", color: "#fff", fontWeight: "600" });

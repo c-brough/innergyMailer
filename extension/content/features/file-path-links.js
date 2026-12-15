@@ -118,23 +118,23 @@
          and neither property changes the line box, so rows can't grow. */
       .ic-path-link{cursor:pointer;color:inherit;text-decoration:none;
         white-space:inherit;word-break:inherit;overflow-wrap:inherit}
-      .ic-path-link:hover{color:#1a56db;text-decoration:underline}
+      .ic-path-link:hover{color:var(--ic-link, #1a56db);text-decoration:underline}
       .ic-path-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
         z-index:2147483600;background:#1f2937;color:#fff;padding:9px 16px;border-radius:9px;
         font:13px/1.3 -apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);
         animation:icPathToast .2s ease-out}
       @keyframes icPathToast{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
       #ic-path-card{position:fixed;right:22px;bottom:22px;z-index:2147483601;width:340px;max-width:calc(100vw - 44px);
-        background:#fff;color:#1f2937;border:1px solid #e5e7eb;border-radius:12px;padding:16px 18px;
+        background:var(--ic-bg, #fff);color:var(--ic-fg, #1f2937);border:1px solid var(--ic-border, #e5e7eb);border-radius:12px;padding:16px 18px;
         box-shadow:0 18px 50px rgba(0,0,0,.28);font:13px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;
         animation:icPathCard .2s ease-out}
       @keyframes icPathCard{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
       #ic-path-card .ic-pc-title{font-size:14px;font-weight:700;margin-bottom:6px}
-      #ic-path-card .ic-pc-body{color:#475569;margin-bottom:12px}
+      #ic-path-card .ic-pc-body{color:var(--ic-fg-2, #475569);margin-bottom:12px}
       #ic-path-card .ic-pc-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-      #ic-path-card .ic-pc-btn{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;
-        padding:6px 12px;font-size:12.5px;font-weight:600;color:#334155}
-      #ic-path-card .ic-pc-btn:hover{background:#f1f5f9}
+      #ic-path-card .ic-pc-btn{cursor:pointer;border:1px solid var(--ic-border, #cbd5e1);background:var(--ic-bg, #fff);border-radius:8px;
+        padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--ic-fg, #334155)}
+      #ic-path-card .ic-pc-btn:hover{background:var(--ic-bg-2, #f1f5f9)}
       #ic-path-card .ic-pc-primary{background:#1a56db;border-color:#1a56db;color:#fff}
       #ic-path-card .ic-pc-primary:hover{background:#1646b8}
     `;

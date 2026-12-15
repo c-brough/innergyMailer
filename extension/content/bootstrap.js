@@ -25,6 +25,8 @@
     }
   }
 
+  IC.theme.start();
+
   const observer = new MutationObserver(mountAll);
   observer.observe(document.body, { childList: true, subtree: true });
   mountAll();
