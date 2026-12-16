@@ -3,6 +3,37 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.31.0] - 2026-12-16
+### Added (QC photos email)
+- **Send QC photos** from a work order. On projects whose Files tab has a **QC Photos** folder, a
+  teal **Send QC photos** button sits next to **Schedule page turn**: on a work order's page, and
+  along the bottom of a work-order grid when one work order is checked. The number on the button
+  is how many QC photos are filed for that work order.
+- It opens an email with:
+  - **To** filled with the project's contacts from Innergy, and **CC** with any of your
+    colleagues (same email domain as you) among them. Click **→CC** / **→To** on a name to move
+    it, **×** to remove it, or type to add anyone from your 365 contacts.
+  - A subject and message with the **model, quantity, material, finish** and every other
+    "Label: value" line from the work order's instructions. Edit anything before sending; your
+    saved email signature goes underneath.
+  - The work order's QC photos as thumbnails, all ticked. Photos are shrunk to 2000 px by default
+    so a dozen phone photos fit in one email; untick that to send the originals (large files
+    still attach).
+- **Send** sends it from your Outlook (it lands in Sent Items), or **Save to Outlook drafts**
+  leaves it in Drafts with an Open in Outlook link. If a photo can't be attached, the email is
+  kept in Drafts instead of going out incomplete.
+- Needs a one-time Microsoft consent for `Mail.ReadWrite`, `Mail.Send`, `People.Read` and
+  `User.Read` (no admin needed). See Options → QC photos email, which also has the on/off switch
+  (on by default).
+- InnerCider learns how Innergy lists a project's files and contacts by watching Innergy load
+  them. If the button doesn't appear on a project that has a QC Photos folder, open that
+  project's Files tab once (and its Contacts, if To comes up empty).
+
+### Changed (meeting scheduler)
+- The **Schedule page turn** buttons now share a centered row with other work-order buttons
+  instead of positioning themselves, so the QC photos button can sit beside them. They look and
+  sit the same as before when they're alone.
+
 ## [1.30.2] - 2026-12-16
 ### Changed (meeting scheduler)
 - Both **"Schedule page turn"** buttons (the one on a WO grid and the one on the WO detail page)

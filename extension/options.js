@@ -699,6 +699,38 @@ fpNativeBox.addEventListener("change", (e) => {
   }
 })();
 
+// ---- QC photos email (on by default) ----------------------------------------
+(() => {
+  const box = document.getElementById("qc-photos-enabled");
+  if (!box) return;
+  chrome.storage.local.get("qcPhotosEnabled", (d) => { box.checked = d.qcPhotosEnabled !== false; });
+  box.addEventListener("change", (e) => { chrome.storage.local.set({ qcPhotosEnabled: e.target.checked }); showSaved(); });
+
+  const btn = document.getElementById("qc-verify");
+  const st = document.getElementById("qc-verify-status");
+  btn.addEventListener("click", () => {
+    btn.disabled = true;
+    st.style.color = "#667";
+    st.textContent = "Opening Microsoft sign-in…";
+    chrome.runtime.sendMessage({ type: "QC_VERIFY" }, (resp) => {
+      btn.disabled = false;
+      if (chrome.runtime.lastError || !resp) { st.style.color = "#b91c1c"; st.textContent = "Couldn't reach the extension worker — reload the extension."; return; }
+      if (!resp.ok) { st.style.color = "#b91c1c"; st.textContent = "Sign-in failed: " + (resp.error || "unknown error"); return; }
+      const r = resp.result || {};
+      const who = r.user && r.user.email ? " as " + r.user.email : "";
+      const bad = [r.drafts && !r.drafts.ok ? "drafts (Mail.ReadWrite)" : "", r.people && !r.people.ok ? "contacts (People.Read)" : ""].filter(Boolean);
+      st.style.color = bad.length ? "#b45309" : "#157347";
+      st.textContent = "Signed in" + who + "." + (bad.length ? " Not working yet: " + bad.join(", ") + "." : " Ready to send QC photos.");
+    });
+  });
+
+  const forget = document.getElementById("qc-forget");
+  const fst = document.getElementById("qc-forget-status");
+  forget.addEventListener("click", () => {
+    chrome.storage.local.remove("qcLearnedQueries", () => { fst.textContent = "Forgotten. Reload Innergy and open a project's Files tab."; });
+  });
+})();
+
 // ---- Notifications sidebar (opt-in) + default filters ------------------------
 // content/features/notifications-sidebar.js reads notifSidebarEnabled,
 // notifDefaultStatus and notifTypes ({notes,tasks,reports,other}).
@@ -987,12 +1019,13 @@ notifTypeBoxes.forEach((cb) => cb.addEventListener("change", saveNotifTypes));
       case "co-wizard": return data.changeOrderWizardEnabled !== false; // on by default
       case "file-paths": return data.filePathLinksEnabled !== false; // on by default
       case "meetings": return data.meetingSchedulerEnabled === true; // opt-in
+      case "qc-photos": return data.qcPhotosEnabled !== false; // on by default
       case "notifications": return data.notifSidebarEnabled === true;
       default: return false;                     // Updates: neutral
     }
   }
   function refresh() {
-    chrome.storage.local.get(["mailApp", "poEmailEnabled", "bomBaseUrl", "timeTrackingEnabled", "notesEnhancementsEnabled", "noteDraftsEnabled", "changeOrderWizardEnabled", "filePathLinksEnabled", "meetingSchedulerEnabled", "notifSidebarEnabled"], (data) => {
+    chrome.storage.local.get(["mailApp", "poEmailEnabled", "bomBaseUrl", "timeTrackingEnabled", "notesEnhancementsEnabled", "noteDraftsEnabled", "changeOrderWizardEnabled", "filePathLinksEnabled", "meetingSchedulerEnabled", "qcPhotosEnabled", "notifSidebarEnabled"], (data) => {
       cats.forEach((c) => c.classList.toggle("cat--on", isOn(c, data)));
       // Mail app gating.
       if (mailCat) {
@@ -1005,7 +1038,7 @@ notifTypeBoxes.forEach((cb) => cb.addEventListener("change", saveNotifTypes));
   }
   refresh();
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && (changes.mailApp || changes.poEmailEnabled || changes.bomBaseUrl || changes.timeTrackingEnabled || changes.notesEnhancementsEnabled || changes.noteDraftsEnabled || changes.changeOrderWizardEnabled || changes.filePathLinksEnabled || changes.meetingSchedulerEnabled || changes.notifSidebarEnabled)) refresh();
+    if (area === "local" && (changes.mailApp || changes.poEmailEnabled || changes.bomBaseUrl || changes.timeTrackingEnabled || changes.notesEnhancementsEnabled || changes.noteDraftsEnabled || changes.changeOrderWizardEnabled || changes.filePathLinksEnabled || changes.meetingSchedulerEnabled || changes.qcPhotosEnabled || changes.notifSidebarEnabled)) refresh();
   });
 
   // Expand / collapse all (only categories currently shown; never expand a

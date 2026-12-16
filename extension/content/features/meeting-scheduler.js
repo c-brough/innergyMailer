@@ -107,7 +107,7 @@
     const s = document.createElement("style");
     s.id = "ic-meet-style";
     s.textContent = `
-#ic-meet-fab{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483600;display:inline-flex;align-items:center;gap:6px;
+#ic-meet-fab{order:1;display:inline-flex;align-items:center;gap:6px;
   background:var(--ic-bg, #fff);color:var(--ic-link, #1a56db);border:1px solid var(--ic-accent-border, #c7d0f8);border-radius:16px;cursor:pointer;padding:6px 13px;white-space:nowrap;
   font:600 12.5px/1 -apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)}
 #ic-meet-fab:hover{background:#1a56db;color:#fff;border-color:#1a56db}
@@ -117,7 +117,7 @@
   font:600 12px/1 -apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 #ic-teams-btn:hover{background:#4b4fb0;border-color:#4b4fb0}
 #ic-teams-btn svg{width:14px;height:14px;fill:currentColor}
-.ic-meet-detail-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
+.ic-meet-detail-btn{order:1;
   display:inline-flex;align-items:center;gap:6px;background:var(--ic-bg, #fff);color:var(--ic-link, #1a56db);border:1px solid var(--ic-accent-border, #c7d0f8);
   border-radius:16px;cursor:pointer;padding:5px 12px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.08);
   font:600 12px/1 -apple-system,Segoe UI,Roboto,sans-serif}
@@ -258,7 +258,7 @@
   }
   function applyFab() {
     const n = selCount();
-    if (!n) { const f = fab(); if (f) f.remove(); return; }
+    if (!n) { const f = fab(); if (f) { f.remove(); IC.ui.pruneDocks(); } return; }
     ensureStyle();
     let b = fab();
     if (!b) {
@@ -266,36 +266,28 @@
       b.id = "ic-meet-fab";
       b.classList.add("ic-meet-pulse");
       b.addEventListener("click", () => openModal());
-      document.body.appendChild(b);
+      IC.ui.fabDock().appendChild(b);
     }
     const label = n > 1 ? `Schedule page turn · ${n} WOs` : "Schedule page turn";
     if (b.dataset.icLabel !== label) { b.dataset.icLabel = label; b.innerHTML = CAL_SVG + "<span>" + label + "</span>"; }
   }
 
-  // Discrete button on the WO detail page, centered between Created By / Modified By.
-  function commonAncestor(a, b) {
-    const anc = []; let p = a;
-    while (p) { anc.push(p); p = p.parentElement; }
-    p = b; while (p) { if (anc.includes(p)) return p; p = p.parentElement; }
-    return null;
-  }
+  // Discrete button on the WO detail page, centered between Created By / Modified By
+  // (in the shared detail dock, so other WO buttons can sit beside it).
   function applyDetailBtn() {
     const on = enabled && DETAIL_RE.test(location.hash || "");
-    if (!on) { const e = document.getElementById("ic-meet-detail-btn"); if (e) e.remove(); return; }
+    if (!on) { const e = document.getElementById("ic-meet-detail-btn"); if (e) { e.remove(); IC.ui.pruneDocks(); } return; }
     if (document.getElementById("ic-meet-detail-btn")) return; // already placed
-    const spans = [...document.querySelectorAll("span.bold")].filter((s) => /created by:|modified by:/i.test(s.textContent || ""));
-    if (spans.length < 2) return; // footer not rendered yet
-    const row = commonAncestor(spans[0], spans[1]);
-    if (!row) return;
+    const row = IC.ui.detailFooterRow();
+    if (!row) return; // footer not rendered yet
     ensureStyle();
-    if (getComputedStyle(row).position === "static") row.style.position = "relative";
     const b = document.createElement("button");
     b.id = "ic-meet-detail-btn";
     b.className = "ic-meet-detail-btn ic-meet-pulse";
     b.title = "Schedule a page-turn meeting for this work order";
     b.innerHTML = CAL_SVG + "<span>Schedule page turn</span>";
     b.addEventListener("click", openModalFromDetail);
-    row.appendChild(b);
+    IC.ui.detailDock(row).appendChild(b);
   }
 
   // Build the meeting context from the WO detail page and open the modal.

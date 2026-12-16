@@ -137,3 +137,16 @@ export function getGraphToken(clientId, interactive) {
 export function getMeetingToken(clientId, interactive) {
   return acquireToken(clientId, interactive, MEETING_SCOPES, MEETING_KEY);
 }
+
+// QC photos email — its own token too, so adding Mail.ReadWrite (needed to build
+// a draft and upload large photo attachments to it) never re-prompts the PO-email
+// or meeting users. User.Read → /me; People.Read → 365 contacts autocomplete;
+// Mail.ReadWrite → draft + attachments; Mail.Send → send the draft.
+const QC_SCOPES =
+  "offline_access openid " +
+  G + "User.Read " + G + "People.Read " + G + "Mail.ReadWrite " + G + "Mail.Send";
+const QC_KEY = "graphQcToken";
+
+export function getQcToken(clientId, interactive) {
+  return acquireToken(clientId, interactive, QC_SCOPES, QC_KEY);
+}
