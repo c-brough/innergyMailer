@@ -804,24 +804,91 @@ notifTypeBoxes.forEach((cb) => cb.addEventListener("change", saveNotifTypes));
     } finally { clearTimeout(t); }
   }
 
+  // Branch names from Claude threads (claude/project-thread-xxxxxx) mean nothing on
+  // their own, so label each branch with its pull request instead. One unauthenticated
+  // call for branches + one for PRs; if the PR call fails we fall back to raw names.
+  let branchInfo = {}; // name -> { label, short, group, pr }
+
+  function prTitle(t) {
+    // "Release v1.31.0: Send QC photos email" -> "Send QC photos email (v1.31.0)"
+    const m = String(t || "").match(/^Release\s+v?([0-9][0-9.]*)\s*:\s*(.+)$/i);
+    return m ? `${m[2]} (v${m[1]})` : String(t || "");
+  }
+
+  function describeBranch(name, pr) {
+    if (name === DEFAULT_BRANCH) {
+      return { label: "main: stable release (recommended)", short: "main", group: "stable" };
+    }
+    if (!pr) return { label: name, short: name, group: "other" };
+    const title = prTitle(pr.title);
+    if (pr.state === "open") {
+      return { label: `PR ${pr.number}: ${title}`, short: `PR ${pr.number}`, group: "open", pr };
+    }
+    if (pr.merged_at) {
+      return { label: `PR ${pr.number}: ${title} (already in main)`, short: `PR ${pr.number}`, group: "merged", pr };
+    }
+    return { label: `PR ${pr.number}: ${title} (closed)`, short: `PR ${pr.number}`, group: "other", pr };
+  }
+
+  const shortName = (b) => (branchInfo[b] && branchInfo[b].short) || b;
+
   async function populateBranches() {
+    let names = [];
     try {
       const txt = await fetchText(`https://api.github.com/repos/${REPO}/branches?per_page=100`, 10000);
-      const names = JSON.parse(txt).map((b) => b.name);
-      if (!names.includes(currentBranch)) names.unshift(currentBranch);
-      branchSel.innerHTML = "";
-      for (const n of names) {
-        const o = document.createElement("option");
-        o.value = n; o.textContent = n; if (n === currentBranch) o.selected = true;
-        branchSel.appendChild(o);
+      names = JSON.parse(txt).map((b) => b.name);
+    } catch (e) { /* fall through: just the stored/default branch */ }
+    if (!names.includes(currentBranch)) names.unshift(currentBranch);
+    if (!names.includes(DEFAULT_BRANCH)) names.unshift(DEFAULT_BRANCH);
+
+    // Newest PR per branch (a branch can be reused for several PRs).
+    const prByBranch = {};
+    try {
+      const txt = await fetchText(`https://api.github.com/repos/${REPO}/pulls?state=all&per_page=100`, 10000);
+      for (const pr of JSON.parse(txt)) {
+        const ref = pr.head && pr.head.ref;
+        if (!ref || (pr.head.repo && pr.head.repo.full_name !== REPO)) continue;
+        const prev = prByBranch[ref];
+        // An open PR wins over older merged/closed ones on the same branch.
+        if (!prev || (pr.state === "open" && prev.state !== "open") ||
+            (pr.state === prev.state && pr.number > prev.number)) prByBranch[ref] = pr;
       }
-    } catch (e) {
-      // Fall back to just the stored/default branch if the API is unreachable.
-      branchSel.innerHTML = "";
-      const o = document.createElement("option");
-      o.value = currentBranch; o.textContent = currentBranch; o.selected = true;
-      branchSel.appendChild(o);
+    } catch (e) { /* labels fall back to branch names */ }
+
+    branchInfo = {};
+    for (const n of names) branchInfo[n] = describeBranch(n, prByBranch[n]);
+
+    const groups = [
+      ["stable", "Stable"],
+      ["open", "Testing: open pull requests"],
+      ["other", "Other branches"],
+      ["merged", "Already merged into main"],
+    ];
+    branchSel.innerHTML = "";
+    for (const [key, heading] of groups) {
+      // Merged branches are just older copies of main; only list one if it's selected.
+      const inGroup = names
+        .filter((n) => branchInfo[n].group === key && (key !== "merged" || n === currentBranch))
+        .sort((a, b) => {
+          const pa = branchInfo[a].pr, pb = branchInfo[b].pr;
+          if (pa && pb) return pb.number - pa.number;
+          if (pa || pb) return pa ? -1 : 1;
+          return a.localeCompare(b);
+        });
+      if (!inGroup.length) continue;
+      const og = document.createElement("optgroup");
+      og.label = heading;
+      for (const n of inGroup) {
+        const o = document.createElement("option");
+        o.value = n;
+        o.textContent = branchInfo[n].label;
+        o.title = `Branch: ${n}`;
+        if (n === currentBranch) o.selected = true;
+        og.appendChild(o);
+      }
+      branchSel.appendChild(og);
     }
+    branchSel.title = `Branch: ${currentBranch}`;
   }
 
   async function check(quiet) {
@@ -831,14 +898,18 @@ notifTypeBoxes.forEach((cb) => cb.addEventListener("change", saveNotifTypes));
       latestVersion = JSON.parse(txt).version;
       updTag.textContent = "v" + latestVersion;
       if (semverGt(latestVersion, installed)) {
-        ubVersions.textContent = `v${installed} → v${latestVersion} (${currentBranch})`;
+        ubVersions.textContent = `v${installed} → v${latestVersion} (${shortName(currentBranch)})`;
         banner.classList.add("show");
         updatesStatus.textContent = `Update available: v${latestVersion}.`;
       } else {
         banner.classList.remove("show");
         updatesStatus.textContent = semverGt(installed, latestVersion)
-          ? `You're ahead of ${currentBranch} (installed v${installed}, branch v${latestVersion}).`
+          ? `You're ahead of ${shortName(currentBranch)} (installed v${installed}, branch v${latestVersion}).`
           : `Up to date (v${installed}).`;
+      }
+      const info = branchInfo[currentBranch];
+      if (info && info.group === "merged") {
+        updatesStatus.textContent += ` ${info.short} is already in main, so you can switch back to main.`;
       }
     } catch (e) {
       banner.classList.remove("show");
@@ -932,6 +1003,7 @@ notifTypeBoxes.forEach((cb) => cb.addEventListener("change", saveNotifTypes));
   checkNow.addEventListener("click", () => check(false));
   branchSel.addEventListener("change", () => {
     currentBranch = branchSel.value;
+    branchSel.title = `Branch: ${currentBranch}`;
     chrome.storage.local.set({ updateBranch: currentBranch });
     check(false);
   });

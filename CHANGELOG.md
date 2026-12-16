@@ -3,6 +3,14 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.30.3] - 2026-12-16
+### Changed (updates)
+- The **Track branch** picker in Options → Updates now shows each test branch by its pull request,
+  like "PR 16: Send QC photos email from a work order (v1.31.0)", instead of names like
+  `claude/project-thread-wdcptt`. Branches are grouped into Stable, Testing (open pull requests)
+  and Other. Branches already merged into main are hidden unless you're on one, in which case the
+  status line suggests switching back to main. Hover an entry to see its branch name.
+
 ## [1.30.2] - 2026-12-16
 ### Changed (meeting scheduler)
 - Both **"Schedule page turn"** buttons (the one on a WO grid and the one on the WO detail page)
