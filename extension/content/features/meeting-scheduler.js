@@ -123,6 +123,14 @@
   font:600 12px/1 -apple-system,Segoe UI,Roboto,sans-serif}
 .ic-meet-detail-btn:hover{background:#1a56db;color:#fff;border-color:#1a56db}
 .ic-meet-detail-btn svg{width:14px;height:14px;fill:currentColor}
+/* Attention pulse — blue gradient glow ring, five times, on first appearance. */
+@keyframes icMeetPulse{
+  0%{border-color:#1a56db;box-shadow:0 0 0 0 rgba(37,99,235,.6),0 0 0 0 rgba(96,165,250,.45)}
+  60%{border-color:#c7d0f8;box-shadow:0 0 0 5px rgba(37,99,235,0),0 0 0 10px rgba(96,165,250,0)}
+  100%{border-color:#c7d0f8;box-shadow:0 0 0 0 rgba(37,99,235,0),0 0 0 0 rgba(96,165,250,0)}
+}
+.ic-meet-pulse{animation:icMeetPulse .85s ease-out 5}
+@media (prefers-reduced-motion:reduce){.ic-meet-pulse{animation:none}}
 #ic-meet-overlay{position:fixed;inset:0;z-index:2147483601;background:rgba(15,23,42,.5);display:flex;align-items:center;
   justify-content:center;font:13px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;animation:icMeetFade .18s ease-out}
 @keyframes icMeetFade{from{opacity:0}to{opacity:1}}
@@ -256,6 +264,7 @@
     if (!b) {
       b = document.createElement("button");
       b.id = "ic-meet-fab";
+      b.classList.add("ic-meet-pulse");
       b.addEventListener("click", () => openModal());
       document.body.appendChild(b);
     }
@@ -282,7 +291,7 @@
     if (getComputedStyle(row).position === "static") row.style.position = "relative";
     const b = document.createElement("button");
     b.id = "ic-meet-detail-btn";
-    b.className = "ic-meet-detail-btn";
+    b.className = "ic-meet-detail-btn ic-meet-pulse";
     b.title = "Schedule a page-turn meeting for this work order";
     b.innerHTML = CAL_SVG + "<span>Schedule page turn</span>";
     b.addEventListener("click", openModalFromDetail);

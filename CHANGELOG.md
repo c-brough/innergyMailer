@@ -3,6 +3,12 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.30.2] - 2026-12-16
+### Changed (meeting scheduler)
+- Both **"Schedule page turn"** buttons (the one on a WO grid and the one on the WO detail page)
+  now **pulse five times with a blue gradient glow** when they first appear, so the prompt is
+  easier to notice. Respects your system's reduced-motion setting.
+
 ## [1.30.1] - 2026-12-15
 ### Changed (meeting scheduler)
 - The **Schedule page turn** button that appears when you check work orders on a grid now sits
