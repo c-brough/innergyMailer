@@ -10,9 +10,10 @@ file to show you what's new when an update is available.
   along the bottom of a work-order grid when one work order is checked. The number on the button
   is how many QC photos are filed for that work order.
 - It opens an email with:
-  - **To** filled with the project's contacts from Innergy, and **CC** with any of your
-    colleagues (same email domain as you) among them. Click **→CC** / **→To** on a name to move
-    it, **×** to remove it, or type to add anyone from your 365 contacts.
+  - **To** filled with the external contacts from the project's **Project Team** in Innergy.
+    **CC** gets the project's internal **project manager and coordinator**. Any other internal
+    people on the project are offered underneath, one click to put them in To or CC. Click **→CC** / **→To** on a name to move it, **×** to remove it, or
+    type to add anyone from your 365 contacts.
   - A subject and message with the **model, quantity, material, finish** and every other
     "Label: value" line from the work order's instructions. Edit anything before sending; your
     saved email signature goes underneath.
@@ -27,7 +28,7 @@ file to show you what's new when an update is available.
   (on by default).
 - InnerCider learns how Innergy lists a project's files and contacts by watching Innergy load
   them. If the button doesn't appear on a project that has a QC Photos folder, open that
-  project's Files tab once (and its Contacts, if To comes up empty).
+  project's Files tab once (and its page with the Project Team, if To comes up empty).
 
 ### Changed (meeting scheduler)
 - The **Schedule page turn** buttons now share a centered row with other work-order buttons

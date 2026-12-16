@@ -5,10 +5,10 @@
  * page (in the Created By / Modified By footer) and along the bottom of a WO
  * grid when exactly one work order is checked. It opens a compose dialog with:
  *
- *   • To and CC filled from the project's contacts in Innergy: contacts outside
- *     your own email domain go in To, your colleagues go in CC. Every chip can be
- *     moved between the two or removed, and more people can be added from your
- *     365 contacts.
+ *   • To filled from the project's Project Team in Innergy (its external
+ *     contacts); CC with the project's internal project manager and
+ *     coordinator. Every chip can be moved between the two or removed, and
+ *     more people can be added from your 365 contacts.
  *   • A subject and body built from the work order: model, quantity, material,
  *     finish and any other "Label: value" lines in its instructions.
  *   • The photos filed under QC Photos for that work order, checked, as
@@ -105,7 +105,8 @@
     const first = c.FirstName || c.firstName || "", last = c.LastName || c.lastName || "";
     const name = String(linkText(c.FullName || c.fullName || c.DisplayName || c.Name || c.name) || `${first} ${last}`).trim() || email;
     const company = linkText(c.Company || c.CompanyName || it.Company || it.CompanyName || "");
-    const role = linkText(it.Role || it.ContactRole || it.ContactType || it.Type || c.Title || c.JobTitle || "");
+    const role = linkText(it.Role || it.RoleName || it.ProjectRole || it.TeamRole || it.ContactRole || it.ContactType ||
+      it.Position || it.Type || c.Role || c.Title || c.JobTitle || c.Position || "");
     return { email, name, first: first || name.split(/\s+/)[0], company: String(company || ""), role: String(role || "") };
   }
   const looksLikeContacts = (json) => { const l = listOf(json); return l.length > 0 && l.some((it) => it && typeof it === "object" && findEmail(it, 0)); };
@@ -136,10 +137,23 @@
     contacts: {
       scope: "project",
       test: looksLikeContacts,
+      // The project's Project Team (the external contacts), not its internal
+      // staff, so only "team" queries count.
+      guesses: [
+        { ProjectId: "ID", $type: "ProjectTeamQuery" },
+        { ProjectId: "ID", $type: "ProjectTeamMembersQuery" },
+        { ProjectId: "ID", $type: "ProjectTeamContactsQuery" },
+        { ProjectId: "ID", $type: "ProjectTeamGridQuery" },
+      ],
+    },
+    // The project's internal people (project manager, coordinator), CC'd.
+    staff: {
+      scope: "project",
+      test: looksLikeContacts,
       guesses: [
         { ProjectId: "ID", $type: "ProjectContactsQuery" },
         { ProjectId: "ID", $type: "ProjectContactsGridQuery" },
-        { ProjectId: "ID", $type: "ProjectContactPersonsQuery" },
+        { ProjectId: "ID", $type: "ProjectEmployeesQuery" },
       ],
     },
     wo: {
@@ -155,7 +169,16 @@
   };
   let learned = {};
   const deadGuesses = new Set(); // "$type" of guesses that failed this page load
-  chrome.storage.local.get(STORE_KEY, (d) => { learned = d[STORE_KEY] || {}; });
+  chrome.storage.local.get(STORE_KEY, (d) => {
+    learned = d[STORE_KEY] || {};
+    // An earlier build saved any contacts query as the recipients' source; one
+    // that isn't a Project Team query is the internal staff list.
+    if (learned.contacts && !/team/i.test(String(learned.contacts.query && learned.contacts.query.$type))) {
+      if (!learned.staff) learned.staff = learned.contacts;
+      delete learned.contacts;
+      chrome.storage.local.set({ [STORE_KEY]: learned });
+    }
+  });
 
   function currentIds() {
     const h = location.hash || "";
@@ -188,7 +211,8 @@
     const keyFor = (id) => id && Object.keys(query).find((k) => typeof query[k] === "string" && lower(query[k]) === id);
     const type = String(query.$type || "");
     if (/attach|file|folder|document/i.test(type) && looksLikeFiles(data)) { const k = keyFor(pid); if (k) learn("files", query, method, k); }
-    else if (/contact/i.test(type) && looksLikeContacts(data)) { const k = keyFor(pid); if (k) learn("contacts", query, method, k); }
+    else if (/team/i.test(type) && looksLikeContacts(data)) { const k = keyFor(pid); if (k) learn("contacts", query, method, k); }
+    else if (/contact|employee|staff/i.test(type) && looksLikeContacts(data)) { const k = keyFor(pid); if (k) learn("staff", query, method, k); }
     else if (/workorder/i.test(type) && looksLikeWo(data)) { const k = keyFor(wid); if (k) learn("wo", query, method, k); }
   });
 
@@ -595,9 +619,10 @@
 
   // Project name, contacts, WO details and the photo list.
   async function loadInnergy(wo) {
-    const [projName, contactsJson, ins] = await Promise.all([
+    const [projName, contactsJson, staffJson, ins] = await Promise.all([
       wo.project ? Promise.resolve(wo.project) : fetchProjectName(wo.pid),
       fetchKind("contacts", wo.pid).catch(() => null),
+      fetchKind("staff", wo.pid).catch(() => null),
       woInstructions(wo),
     ]);
     if (!M || M.wo !== wo) return;
@@ -608,7 +633,8 @@
     M.el.subj.value = `QC Photos: ${project ? project + " - " : ""}${wo.name || ""}${wo.number ? ` (${wo.number})` : ""}`.trim();
     M.contactsLoaded = !!contactsJson;
     const seen = new Set();
-    M.contacts = listOf(contactsJson).map((it) => (it && typeof it === "object" ? normContact(it) : null))
+    M.contacts = listOf(contactsJson).concat(listOf(staffJson))
+      .map((it) => (it && typeof it === "object" ? normContact(it) : null))
       .filter((c) => c && !seen.has(lower(c.email)) && seen.add(lower(c.email)));
     // Photos: refresh the project's files so a just-uploaded photo shows up.
     projects.delete(wo.pid);
@@ -621,23 +647,28 @@
     renderPhotos();
   }
 
-  // Contacts outside your own domain → To; colleagues → CC; never yourself.
+  // The Project Team's external contacts go in To. Internal people (your own
+  // email domain) who are the project manager or coordinator go in CC; when
+  // Innergy gives no roles, every internal person on the project is CC'd. Other
+  // internal people are offered below the fields.
+  const LEAD_RE = /manager|coordinator|\bp\.?m\b|\bp\.?c\b/i;
   function applyContacts() {
     const E = M.el;
     const myEmail = lower(M.user && M.user.email);
     const myDomain = myEmail.split("@")[1] || "";
+    const isInternal = (c) => myDomain && lower(c.email).split("@")[1] === myDomain;
+    const internal = M.contacts.filter(isInternal);
+    const anyRoles = internal.some((c) => c.role);
     for (const c of M.contacts) {
-      const em = lower(c.email);
-      if (em === myEmail) continue;
-      const internal = myDomain && em.split("@")[1] === myDomain;
-      addChip(internal ? "cc" : "to", c.email, c.name);
+      if (!isInternal(c)) addChip("to", c.email, c.name);
+      else if (lower(c.email) !== myEmail && (!anyRoles || LEAD_RE.test(c.role))) addChip("cc", c.email, c.name);
     }
     if (!M.contactsLoaded) {
       E.contactsNote.style.display = "";
-      E.contactsNote.textContent = "Couldn't load this project's contacts from Innergy. Add recipients by hand, or open the project's Contacts once so InnerCider can learn where Innergy keeps them, then reopen this.";
-    } else if (!M.contacts.length) {
+      E.contactsNote.textContent = "Couldn't load this project's Project Team from Innergy. Add recipients by hand, or open the project's page (where the Project Team is listed) once so InnerCider can learn where Innergy keeps it, then reopen this.";
+    } else if (!M.contacts.some((c) => !isInternal(c))) {
       E.contactsNote.style.display = "";
-      E.contactsNote.textContent = "This project has no contacts with an email address in Innergy. Add recipients by hand.";
+      E.contactsNote.textContent = "This project's Project Team has no external contacts with an email address in Innergy. Add recipients by hand.";
     }
     refreshBody();
     renderSuggestions();
@@ -697,7 +728,7 @@
     s.innerHTML = "";
     const left = M.contacts.filter((c) => !M.to.some((r) => r.key === lower(c.email)) && !M.cc.some((r) => r.key === lower(c.email)));
     if (!left.length) return;
-    s.append("Project contacts not on this email:");
+    s.append("Also on this project:");
     for (const c of left) {
       for (const field of ["to", "cc"]) {
         const b = document.createElement("button");
