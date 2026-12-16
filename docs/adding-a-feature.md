@@ -52,6 +52,15 @@ than writing your own `fetch`. If your feature needs something the shared layer 
 it to `content/core.js`'s `innergy` object (there's a generic `runQuery` to
 build on) so the next feature can reuse it too.
 
+### Buttons beside other work-order buttons
+
+Work-order action buttons share one centered row rather than each positioning
+itself: `IC.ui.fabDock()` (fixed along the bottom of a WO grid) and
+`IC.ui.detailDock(IC.ui.detailFooterRow())` (in a WO detail page's Created By /
+Modified By footer). Append your button to the dock, give it a CSS `order` for
+its place in the row, and call `IC.ui.pruneDocks()` after removing it. See
+`meeting-scheduler.js` and `qc-photos.js`.
+
 ## 2. Background feature (only if you need privileged APIs)
 
 Copy `extension/background/features/_template.js` to

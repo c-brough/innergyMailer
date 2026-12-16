@@ -253,10 +253,63 @@ ${fields("::placeholder")}{color:var(--ic-fg-3);opacity:1}`;
     window.addEventListener("focus", scheduleThemeCheck);
   }
 
+  // ---- Shared button docks ----------------------------------------------------
+  // Work-order action buttons (page-turn meeting, QC photos, …) sit side by side
+  // in one centered row instead of each feature positioning its own: a fixed dock
+  // along the bottom of a WO grid, and an in-row dock in the WO detail page's
+  // Created By / Modified By footer. Features append their button and call
+  // pruneDocks() after removing it; a dock with no buttons goes away. Use CSS
+  // `order` on the button to fix its place in the row.
+  function ensureDockStyle() {
+    if (document.getElementById("ic-dock-style")) return;
+    const s = document.createElement("style");
+    s.id = "ic-dock-style";
+    s.textContent = `
+#ic-fab-dock{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483600;display:flex;align-items:center;gap:8px}
+.ic-detail-dock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:flex;align-items:center;gap:8px}`;
+    (document.head || document.documentElement).appendChild(s);
+  }
+  function fabDock() {
+    let d = document.getElementById("ic-fab-dock");
+    if (!d) {
+      ensureDockStyle();
+      d = document.createElement("div");
+      d.id = "ic-fab-dock";
+      document.body.appendChild(d);
+    }
+    return d;
+  }
+  // `row` is the WO detail footer element (the common ancestor of the Created By
+  // and Modified By labels).
+  function detailDock(row) {
+    let d = row.querySelector(":scope > .ic-detail-dock");
+    if (!d) {
+      ensureDockStyle();
+      if (getComputedStyle(row).position === "static") row.style.position = "relative";
+      d = document.createElement("div");
+      d.className = "ic-detail-dock";
+      row.appendChild(d);
+    }
+    return d;
+  }
+  // The WO detail page footer row, or null while it hasn't rendered.
+  function detailFooterRow() {
+    const spans = [...document.querySelectorAll("span.bold")].filter((s) => /created by:|modified by:/i.test(s.textContent || ""));
+    if (spans.length < 2) return null;
+    const anc = [];
+    for (let p = spans[0]; p; p = p.parentElement) anc.push(p);
+    for (let p = spans[1]; p; p = p.parentElement) if (anc.includes(p)) return p;
+    return null;
+  }
+  function pruneDocks() {
+    for (const d of document.querySelectorAll("#ic-fab-dock, .ic-detail-dock")) if (!d.children.length) d.remove();
+  }
+
   window.InnerCider = {
     log,
     warn,
     htmlToText,
+    ui: { fabDock, detailDock, detailFooterRow, pruneDocks },
     theme: {
       start: startTheme,
       refresh: scheduleThemeCheck,
@@ -264,6 +317,7 @@ ${fields("::placeholder")}{color:var(--ic-fg-3);opacity:1}`;
       onChange: (fn) => themeListeners.push(fn),
     },
     innergy: {
+      runQuery,
       getPoId,
       fetchPoFiles,
       fetchPoNotes,

@@ -37,6 +37,12 @@ import {
   handleMeetingListRooms,
   handleMeetingCreate,
 } from "./features/graph-meetings.js";
+import {
+  handleQcStatus,
+  handleQcVerify,
+  handleQcPeopleSearch,
+  handleQcSend,
+} from "./features/qc-photos.js";
 
 registerLifecycle();
 
@@ -57,6 +63,10 @@ const handlers = {
   MEETING_GET_SCHEDULE: handleMeetingGetSchedule,
   MEETING_LIST_ROOMS: handleMeetingListRooms,
   MEETING_CREATE: handleMeetingCreate,
+  QC_STATUS: handleQcStatus,
+  QC_VERIFY: handleQcVerify,
+  QC_PEOPLE_SEARCH: handleQcPeopleSearch,
+  QC_SEND: handleQcSend,
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
