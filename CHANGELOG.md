@@ -28,7 +28,7 @@ file to show you what's new when an update is available.
   (on by default).
 - InnerCider learns how Innergy lists a project's files and contacts by watching Innergy load
   them. If the button doesn't appear on a project that has a QC Photos folder, open that
-  project's Files tab once (and its page with the Project Team, if To comes up empty).
+  project's Files tab once (and its Project Team tab, if To comes up empty).
 
 ### Changed (meeting scheduler)
 - The **Schedule page turn** buttons now share a centered row with other work-order buttons

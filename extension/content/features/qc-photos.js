@@ -211,7 +211,9 @@
     const keyFor = (id) => id && Object.keys(query).find((k) => typeof query[k] === "string" && lower(query[k]) === id);
     const type = String(query.$type || "");
     if (/attach|file|folder|document/i.test(type) && looksLikeFiles(data)) { const k = keyFor(pid); if (k) learn("files", query, method, k); }
-    else if (/team/i.test(type) && looksLikeContacts(data)) { const k = keyFor(pid); if (k) learn("contacts", query, method, k); }
+    // On the project's Project Team page (#/projects/<id>/projectTeam), any
+    // people list for this project is the team, whatever Innergy calls it.
+    else if ((/team/i.test(type) || /\/projectTeam\b/i.test(location.hash || "")) && looksLikeContacts(data)) { const k = keyFor(pid); if (k) learn("contacts", query, method, k); }
     else if (/contact|employee|staff/i.test(type) && looksLikeContacts(data)) { const k = keyFor(pid); if (k) learn("staff", query, method, k); }
     else if (/workorder/i.test(type) && looksLikeWo(data)) { const k = keyFor(wid); if (k) learn("wo", query, method, k); }
   });
@@ -665,7 +667,7 @@
     }
     if (!M.contactsLoaded) {
       E.contactsNote.style.display = "";
-      E.contactsNote.textContent = "Couldn't load this project's Project Team from Innergy. Add recipients by hand, or open the project's page (where the Project Team is listed) once so InnerCider can learn where Innergy keeps it, then reopen this.";
+      E.contactsNote.textContent = "Couldn't load this project's Project Team from Innergy. Add recipients by hand, or open the project's Project Team tab once so InnerCider can learn where Innergy keeps it, then reopen this.";
     } else if (!M.contacts.some((c) => !isInternal(c))) {
       E.contactsNote.style.display = "";
       E.contactsNote.textContent = "This project's Project Team has no external contacts with an email address in Innergy. Add recipients by hand.";

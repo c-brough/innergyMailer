@@ -7,7 +7,7 @@
  * so the isolated side guesses first and also learns the real query from the
  * app's own traffic: this script watches the page's `query/run` calls and
  * forwards the request and its JSON answer for any query whose name looks
- * relevant (files, attachments, folders, contacts, work orders). The isolated
+ * relevant (files, attachments, folders, contacts, project team, work orders). The isolated
  * side decides what each one is from its shape and replays it for other
  * projects. Read-only: nothing is changed, blocked or re-sent here.
  *
@@ -23,7 +23,7 @@
   window.__icQcSniff = true;
 
   const RUN_RE = /\/query\/run(\?|$)/i;
-  const TYPE_RE = /attach|file|folder|document|contact|workorder|work_order/i;
+  const TYPE_RE = /attach|file|folder|document|contact|team|member|employee|staff|workorder|work_order/i;
 
   function queryFromUrl(url) {
     try {
@@ -37,8 +37,13 @@
     try { return JSON.parse(body); } catch (e) { return null; }
   }
 
+  // Relevant by name, or anything loaded on a project's Project Team tab
+  // (whatever Innergy calls the team query).
+  const wanted = (query) => !!query && typeof query === "object" &&
+    (TYPE_RE.test(String(query.$type || "")) || /\/projectTeam\b/i.test(location.hash || ""));
+
   function forward(query, method, text) {
-    if (!query || typeof query !== "object" || !TYPE_RE.test(String(query.$type || ""))) return;
+    if (!wanted(query)) return;
     let data;
     try { data = JSON.parse(text); } catch (e) { return; }
     try { window.postMessage({ source: "ic-qc-sniff", query, method, data }, location.origin); } catch (e) { /* uncloneable */ }
@@ -52,7 +57,7 @@
       if (RUN_RE.test(url)) {
         const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
         const query = method === "POST" ? queryFromBody(init && init.body) : queryFromUrl(url);
-        if (query && TYPE_RE.test(String(query.$type || ""))) {
+        if (wanted(query)) {
           p.then((r) => { if (r && r.ok) r.clone().text().then((t) => forward(query, method, t), () => {}); }, () => {});
         }
       }
@@ -70,7 +75,7 @@
       if (RUN_RE.test(this.__icQcU || "")) {
         const method = this.__icQcM || "GET";
         const query = method === "POST" ? queryFromBody(b) : queryFromUrl(this.__icQcU);
-        if (query && TYPE_RE.test(String(query.$type || ""))) {
+        if (wanted(query)) {
           const xhr = this;
           xhr.addEventListener("load", () => {
             try {
