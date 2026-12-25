@@ -1,0 +1,163 @@
+/* InnerCider — shared Teams meeting scheduler: the Microsoft Graph calls
+ *
+ * ONE COPY, TWO HOMES (see scheduler.js beside this file): the extension's
+ * background worker imports this, and so does CPW Utility, from its copy.
+ * Change it HERE, then run CPW Utility's scripts/sync-meeting-scheduler.mjs.
+ *
+ * Every function takes a Microsoft Graph access token; where the token comes
+ * from is the caller's business (chrome.identity here, the Microsoft sign-in in
+ * CPW Utility). No chrome.*, no storage, no imports.
+ *
+ *   • me            — who the token belongs to           (User.Read)
+ *   • peopleSearch  — 365 contacts autocomplete          (People.Read)
+ *   • getSchedule   — attendee/room free-busy            (Calendars.ReadWrite)
+ *   • listRooms     — Teams Rooms in the tenant          (Place.Read.All, admin consent)
+ *   • createMeeting — Teams online meeting + invite      (Calendars.ReadWrite;
+ *                     auto-record needs OnlineMeetings.ReadWrite)
+ *   • probe         — try each of the above and report what the tenant allows
+ */
+
+export const GRAPH = "https://graph.microsoft.com/v1.0";
+
+export function tz() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) { return "UTC"; }
+}
+
+export async function gfetch(token, path, init) {
+  const r = await fetch(GRAPH + path, {
+    ...init,
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", ...(init && init.headers) },
+  });
+  let body = null;
+  try { body = await r.json(); } catch (e) { /* no body */ }
+  if (!r.ok) {
+    const msg = (body && body.error && (body.error.message || body.error.code)) || ("HTTP " + r.status);
+    const err = new Error(msg);
+    err.status = r.status;
+    throw err;
+  }
+  return body;
+}
+
+export async function me(token) {
+  const j = await gfetch(token, "/me?$select=displayName,mail,userPrincipalName");
+  return { name: j.displayName || "", email: j.mail || j.userPrincipalName || "" };
+}
+
+export async function peopleSearch(token, q) {
+  const query = String(q || "").trim();
+  if (!query) return [];
+  const j = await gfetch(
+    token,
+    "/me/people?$search=" + encodeURIComponent('"' + query + '"') +
+      "&$top=15&$select=displayName,scoredEmailAddresses,personType"
+  );
+  const out = [];
+  for (const p of (j && j.value) || []) {
+    const addr = (p.scoredEmailAddresses && p.scoredEmailAddresses[0] && p.scoredEmailAddresses[0].address) || "";
+    if (!addr) continue;
+    out.push({ name: p.displayName || addr, email: addr });
+  }
+  return out;
+}
+
+export async function getSchedule(token, emails, startISO, endISO, intervalMin) {
+  const list = (emails || []).filter(Boolean);
+  if (!list.length) return [];
+  const j = await gfetch(token, "/me/calendar/getSchedule", {
+    method: "POST",
+    body: JSON.stringify({
+      schedules: list,
+      startTime: { dateTime: startISO, timeZone: tz() },
+      endTime: { dateTime: endISO, timeZone: tz() },
+      availabilityViewInterval: intervalMin || 30,
+    }),
+  });
+  // availabilityView is a string of digits: 0 free,1 tentative,2 busy,3 OOF,4 WElsewhere.
+  return ((j && j.value) || []).map((s) => ({
+    email: s.scheduleId,
+    availabilityView: s.availabilityView || "",
+    items: (s.scheduleItems || []).map((it) => ({ status: it.status, start: it.start, end: it.end })),
+    error: s.error ? (s.error.message || "unavailable") : null,
+  }));
+}
+
+export async function listRooms(token) {
+  const j = await gfetch(token, "/places/microsoft.graph.room?$top=100&$select=displayName,emailAddress,building,floorLabel,capacity");
+  return ((j && j.value) || [])
+    .filter((r) => r.emailAddress)
+    .map((r) => ({
+      name: r.displayName || r.emailAddress,
+      email: r.emailAddress,
+      building: r.building || "",
+      floor: r.floorLabel || "",
+      capacity: r.capacity || null,
+    }));
+}
+
+// The event Graph is asked to create for a meeting the scheduler describes.
+export function eventFor(m) {
+  const attendees = [];
+  for (const a of m.attendees || []) {
+    if (a && a.email) attendees.push({ emailAddress: { address: a.email, name: a.name || a.email }, type: a.type || "required" });
+  }
+  if (m.roomEmail) {
+    attendees.push({ emailAddress: { address: m.roomEmail, name: m.roomName || m.roomEmail }, type: "resource" });
+  }
+  const event = {
+    subject: m.subject || "Meeting",
+    body: { contentType: "HTML", content: m.bodyHtml || "" },
+    start: { dateTime: m.startISO, timeZone: m.timeZone || tz() },
+    end: { dateTime: m.endISO, timeZone: m.timeZone || tz() },
+    attendees,
+    isOnlineMeeting: true,
+    onlineMeetingProvider: "teamsForBusiness",
+  };
+  if (m.roomEmail) event.location = { displayName: m.roomName || m.roomEmail, locationEmailAddress: m.roomEmail };
+  return event;
+}
+
+export async function createMeeting(token, m) {
+  const j = await gfetch(token, "/me/events", { method: "POST", body: JSON.stringify(eventFor(m)) });
+  const out = {
+    id: j.id,
+    webLink: j.webLink || "",
+    joinUrl: (j.onlineMeeting && j.onlineMeeting.joinUrl) || "",
+  };
+  // Optionally turn on auto-record (which also drives transcription / AI recap,
+  // subject to tenant policy + Copilot licensing). Best-effort: the meeting is
+  // already created, so a failure here is reported, not fatal.
+  if (m.autoRecord && out.joinUrl) {
+    try { await enableAutoRecord(token, out.joinUrl); out.autoRecord = true; }
+    catch (e) { out.autoRecord = false; out.autoRecordError = String((e && e.message) || e); }
+  }
+  return out;
+}
+
+// Enable automatic recording on the event's Teams meeting by locating the
+// onlineMeeting via its join URL and PATCHing recordAutomatically.
+export async function enableAutoRecord(token, joinUrl) {
+  const filter = "JoinWebUrl eq '" + joinUrl.replace(/'/g, "''") + "'";
+  const found = await gfetch(token, "/me/onlineMeetings?$filter=" + encodeURIComponent(filter));
+  const mtg = found && found.value && found.value[0];
+  if (!mtg || !mtg.id) throw new Error("couldn't find the Teams meeting to enable recording");
+  await gfetch(token, "/me/onlineMeetings/" + mtg.id, { method: "PATCH", body: JSON.stringify({ recordAutomatically: true }) });
+}
+
+// Try each capability and report what works, so a settings page (or the
+// scheduler's Connect button) can say exactly what the tenant allows.
+export async function probe(token) {
+  const whoami = await me(token).catch((e) => ({ error: String(e.message || e) }));
+  const attempt = async (fn) => { try { await fn(); return { ok: true }; } catch (e) { return { ok: false, error: String(e.message || e), status: e && e.status }; } };
+  const now = new Date();
+  const inHour = new Date(now.getTime() + 3600000);
+  const result = {
+    user: whoami,
+    people: await attempt(() => peopleSearch(token, "a")),
+    freeBusy: await attempt(() => getSchedule(token, [whoami.email].filter(Boolean), now.toISOString().slice(0, 19), inHour.toISOString().slice(0, 19), 30)),
+    rooms: await attempt(() => listRooms(token)),
+  };
+  // Creating a Teams meeting uses the same Calendars scope as free/busy.
+  result.createMeeting = { ok: result.freeBusy.ok, error: result.freeBusy.ok ? undefined : "needs Calendars.ReadWrite consent" };
+  return result;
+}
