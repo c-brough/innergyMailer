@@ -90,6 +90,32 @@ Using real modules where they're free (background) and the standard
 ordered-globals fallback where they're not (content) gets the same
 per-feature isolation on both sides without introducing a build step.
 
+## Code shared with CPW Utility: `extension/shared/meetings/`
+
+The Teams meeting scheduler is used in two places: here, on Innergy, and on
+CPW Utility's home page (https://cpw-utility.vercel.app), which has the same
+purple Teams button. There is **one copy**, in `extension/shared/meetings/`:
+
+- **`scheduler.js`**: the scheduling window and the Teams button's look. A
+  plain script that defines `window.InnerCiderMeetings`; `manifest.json` loads
+  it just before `content/features/meeting-scheduler.js`, which keeps only the
+  Innergy side (where the buttons go, what a page turn's subject and body are).
+- **`graph.js`**: the Microsoft Graph calls, an ES module that takes a token.
+  `background/features/graph-meetings.js` imports it.
+
+It lives here because the extension loads only files in its own package and has
+no build step. CPW Utility copies the folder at a pinned commit with its
+`scripts/sync-meeting-scheduler.mjs`, and a test there fails if its copy is
+edited by hand. So:
+
+- Change the scheduler **here**, never in CPW Utility's copy.
+- Keep both files free of anything only the extension has: no `chrome.*`, no
+  Innergy DOM or URLs, no imports. What the window needs from its surroundings
+  (sign-in, Graph calls, default attendees) comes through the `host` object
+  given to `InnerCiderMeetings.open(opts, host)`; the list is at the top of
+  `scheduler.js`.
+- After merging a change, run the sync in CPW Utility with the new commit.
+
 ## The native host
 
 `native-host/innergy_mailer_host.py` (macOS, AppleScript via `osascript`),

@@ -3,6 +3,14 @@
 All notable changes to InnerCider, newest first. The Options page reads this
 file to show you what's new when an update is available.
 
+## [1.30.4] - 2026-12-25
+### Changed (meeting scheduler)
+- The Teams meeting scheduler now comes from one shared copy (`extension/shared/meetings/`) that
+  **CPW Utility's home page uses too**, so its Teams button there opens the same window. Nothing
+  changes in Innergy: the Teams button, the page-turn buttons and the window work as before.
+  A change to the scheduler is made once, here, and CPW Utility picks it up when its copy is
+  synced.
+
 ## [1.30.3] - 2026-12-16
 ### Changed (updates)
 - The **Track branch** picker in Options → Updates now shows each test branch by its pull request,
